@@ -136,11 +136,11 @@
       // --- Default Initial State ---
       function createDefaultTeams() {
         return [
-          { id: 't1', name: 'Royal Strikers', short: 'RS', color: '#059669', players: ['Arjun', 'Rohan', 'Subham', 'Amit', 'Biki', 'Sourav'] },
-          { id: 't2', name: 'Bengal Tigers', short: 'BT', color: '#d97706', players: ['Rahul', 'Suman', 'Deepak', 'Tushar', 'Raju', 'Pritam'] },
-          { id: 't3', name: 'Knight Warriors', short: 'KW', color: '#4f46e5', players: ['Vikram', 'Karan', 'Joy', 'Sayan', 'Dipu', 'Manas'] },
-          { id: 't4', name: 'Super Kings', short: 'SK', color: '#dc2626', players: ['Ankit', 'Rakesh', 'Biswajit', 'Sanjoy', 'Rony', 'Chandan'] },
-          { id: 't5', name: 'Young Stars', short: 'YS', color: '#0891b2', players: ['Akash', 'Nikhil', 'Sagar', 'Bubai', 'Abhi', 'Koushik'] }
+          { id: 't1', name: 'Royal Strikers', short: 'RS', color: '#059669', captain: 'Arjun', viceCaptain: 'Rohan', players: ['Arjun', 'Rohan', 'Subham', 'Amit', 'Biki', 'Sourav'] },
+          { id: 't2', name: 'Bengal Tigers', short: 'BT', color: '#d97706', captain: 'Rahul', viceCaptain: 'Suman', players: ['Rahul', 'Suman', 'Deepak', 'Tushar', 'Raju', 'Pritam'] },
+          { id: 't3', name: 'Knight Warriors', short: 'KW', color: '#4f46e5', captain: 'Vikram', viceCaptain: 'Karan', players: ['Vikram', 'Karan', 'Joy', 'Sayan', 'Dipu', 'Manas'] },
+          { id: 't4', name: 'Super Kings', short: 'SK', color: '#dc2626', captain: 'Ankit', viceCaptain: 'Rakesh', players: ['Ankit', 'Rakesh', 'Biswajit', 'Sanjoy', 'Rony', 'Chandan'] },
+          { id: 't5', name: 'Young Stars', short: 'YS', color: '#0891b2', captain: 'Akash', viceCaptain: 'Nikhil', players: ['Akash', 'Nikhil', 'Sagar', 'Bubai', 'Abhi', 'Koushik'] }
         ];
       }
 
@@ -281,7 +281,91 @@
 
       // --- Helpers ---
       function getTeam(id) {
-        return state.teams.find(t => t.id === id) || { id, name: 'TBD', short: 'TBD', color: '#64748b', players: [] };
+        return state.teams.find(t => t.id === id) || { id, name: 'TBD', short: 'TBD', color: '#64748b', players: [], captain: '', viceCaptain: '' };
+      }
+
+      function roleBadgeHtml(team, name) {
+        if (!team || !name) return '';
+        if (team.captain && team.captain === name) {
+          return '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 text-[9px] font-black leading-none align-middle">C</span>';
+        }
+        if (team.viceCaptain && team.viceCaptain === name) {
+          return '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500 text-white text-[9px] font-black leading-none align-middle">VC</span>';
+        }
+        return '';
+      }
+
+      function addPlayerToTeam(teamId, rawName) {
+        const name = (rawName || '').trim();
+        if (!name) return '';
+        const t = getTeam(teamId);
+        if (t && Array.isArray(t.players) && !t.players.includes(name)) {
+          t.players.push(name);
+        }
+        return name;
+      }
+
+      function renamePlayerEverywhere(teamId, oldName, rawNewName, specificInnings) {
+        const newName = (rawNewName || '').trim();
+        if (!newName || !oldName || newName === oldName) return oldName;
+        const team = getTeam(teamId);
+        if (team && Array.isArray(team.players)) {
+          const idx = team.players.indexOf(oldName);
+          if (idx !== -1) {
+            if (team.players.includes(newName)) team.players.splice(idx, 1);
+            else team.players[idx] = newName;
+          } else if (!team.players.includes(newName)) {
+            team.players.push(newName);
+          }
+          if (team.captain === oldName) team.captain = newName;
+          if (team.viceCaptain === oldName) team.viceCaptain = newName;
+        }
+        const inningsList = specificInnings ? [specificInnings] : [];
+        if (!specificInnings) {
+          getAllMatchesIncludingFinal().forEach(mm => {
+            if (mm.innings) mm.innings.forEach(ix => inningsList.push(ix));
+          });
+          if (state.testMatch && state.testMatch.innings) {
+            state.testMatch.innings.forEach(ix => inningsList.push(ix));
+          }
+        }
+        inningsList.forEach(ix => {
+          if (ix.battingTeamId === teamId) {
+            if (ix.striker === oldName) ix.striker = newName;
+            if (ix.nonStriker === oldName) ix.nonStriker = newName;
+            if (ix.battingStats && ix.battingStats[oldName]) {
+              if (!ix.battingStats[newName]) {
+                ix.battingStats[newName] = ix.battingStats[oldName];
+              } else {
+                const a = ix.battingStats[newName], b = ix.battingStats[oldName];
+                a.runs += b.runs; a.balls += b.balls; a.fours += b.fours; a.sixes += b.sixes;
+                if (b.out) { a.out = true; a.outText = b.outText; }
+              }
+              delete ix.battingStats[oldName];
+            }
+            (ix.balls || []).forEach(b => {
+              if (b.batter === oldName) b.batter = newName;
+              if (b.outPlayer === oldName) b.outPlayer = newName;
+            });
+          }
+          if (ix.bowlingTeamId === teamId) {
+            if (ix.bowler === oldName) ix.bowler = newName;
+            if (ix.bowlingStats && ix.bowlingStats[oldName]) {
+              if (!ix.bowlingStats[newName]) {
+                ix.bowlingStats[newName] = ix.bowlingStats[oldName];
+              } else {
+                const a = ix.bowlingStats[newName], b = ix.bowlingStats[oldName];
+                a.legalBalls += b.legalBalls; a.runs += b.runs; a.wickets += b.wickets;
+                a.wides += b.wides; a.noBalls += b.noBalls;
+              }
+              delete ix.bowlingStats[oldName];
+            }
+            (ix.balls || []).forEach(b => {
+              if (b.bowler === oldName) b.bowler = newName;
+            });
+          }
+        });
+        return newName;
       }
 
       function getAllMatchesIncludingFinal() {
@@ -500,20 +584,63 @@
       }
 
       // --- Match Scoring Engine ---
-      function startMatchScoring(matchId, batFirstTeamId) {
-        const m = getMatchById(matchId);
-        if (!m) return;
-        const teamA = getTeam(m.teamAId);
-        const teamB = getTeam(m.teamBId);
+      function openFirstInningsSetupModal(m, batFirstTeamId) {
         const battingId = batFirstTeamId || m.teamAId;
         const bowlingId = battingId === m.teamAId ? m.teamBId : m.teamAId;
         const batTeam = getTeam(battingId);
         const bowlTeam = getTeam(bowlingId);
 
-        if (m.innings.length === 0) {
-          const s1 = batTeam.players[0] || `${batTeam.short} Bat 1`;
-          const s2 = batTeam.players[1] || `${batTeam.short} Bat 2`;
-          const bw = bowlTeam.players[0] || `${bowlTeam.short} Bowl 1`;
+        const defaultS1 = batTeam.players[0] || `${batTeam.short} Bat 1`;
+        const defaultS2 = batTeam.players[1] || `${batTeam.short} Bat 2`;
+        const defaultBw = bowlTeam.players[0] || `${bowlTeam.short} Bowl 1`;
+
+        const batChips1 = batTeam.players.map(p =>
+          `<button type="button" data-setup-s1="${escapeHtml(p)}" class="px-2 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 text-[11px] font-semibold text-slate-700 flex items-center">${escapeHtml(p)}${roleBadgeHtml(batTeam, p)}</button>`
+        ).join('');
+        const batChips2 = batTeam.players.map(p =>
+          `<button type="button" data-setup-s2="${escapeHtml(p)}" class="px-2 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 text-[11px] font-semibold text-slate-700 flex items-center">${escapeHtml(p)}${roleBadgeHtml(batTeam, p)}</button>`
+        ).join('');
+        const bowlChips = bowlTeam.players.map(p =>
+          `<button type="button" data-setup-bw="${escapeHtml(p)}" class="px-2 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-[11px] font-semibold text-indigo-800 flex items-center">${escapeHtml(p)}${roleBadgeHtml(bowlTeam, p)}</button>`
+        ).join('');
+
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-slate-900">1st Innings Lineup</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3"><b>${escapeHtml(batTeam.name)}</b> bats first • Choose opening batters & <b>1st over bowler</b>:</p>
+          <div class="space-y-3 mb-4">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Striker Batsman (${escapeHtml(batTeam.short)})</label>
+              <input id="setupS1" type="text" value="${escapeHtml(defaultS1)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              ${batChips1 ? `<div class="flex flex-wrap gap-1 mt-1.5">${batChips1}</div>` : ''}
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Non-Striker Batsman (${escapeHtml(batTeam.short)})</label>
+              <input id="setupS2" type="text" value="${escapeHtml(defaultS2)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              ${batChips2 ? `<div class="flex flex-wrap gap-1 mt-1.5">${batChips2}</div>` : ''}
+            </div>
+            <div class="pt-1 border-t border-slate-100">
+              <label class="block text-[11px] font-bold text-indigo-700 mb-1">1st Over Bowler (${escapeHtml(bowlTeam.short)})</label>
+              <input id="setupBw" type="text" value="${escapeHtml(defaultBw)}" class="w-full border border-indigo-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              ${bowlChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${bowlChips}</div>` : ''}
+            </div>
+          </div>
+          <button type="button" id="btnConfirmStart1st" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Start 1st Over &rarr;</button>
+        `);
+
+        document.querySelectorAll('[data-setup-s1]').forEach(b => b.addEventListener('click', () => { document.getElementById('setupS1').value = b.getAttribute('data-setup-s1'); }));
+        document.querySelectorAll('[data-setup-s2]').forEach(b => b.addEventListener('click', () => { document.getElementById('setupS2').value = b.getAttribute('data-setup-s2'); }));
+        document.querySelectorAll('[data-setup-bw]').forEach(b => b.addEventListener('click', () => { document.getElementById('setupBw').value = b.getAttribute('data-setup-bw'); }));
+
+        document.getElementById('btnConfirmStart1st').addEventListener('click', () => {
+          const s1 = document.getElementById('setupS1').value.trim() || defaultS1;
+          const s2 = document.getElementById('setupS2').value.trim() || defaultS2;
+          const bw = document.getElementById('setupBw').value.trim() || defaultBw;
+          addPlayerToTeam(battingId, s1);
+          addPlayerToTeam(battingId, s2);
+          addPlayerToTeam(bowlingId, bw);
           const inn1 = createFreshInnings(battingId, bowlingId, s1, s2, bw);
           ensureBatter(inn1, s1);
           ensureBatter(inn1, s2);
@@ -526,6 +653,22 @@
           m.winnerId = null;
           m.isTie = false;
           m.historySnapshots = [];
+          state.activeMatchId = m.id;
+          state.activeTab = 'scorer';
+          saveState();
+          closeModal();
+          render();
+          showToast(`${bw} bowling 1st over!`);
+        });
+      }
+
+      function startMatchScoring(matchId, batFirstTeamId) {
+        const m = getMatchById(matchId);
+        if (!m) return;
+        const battingId = batFirstTeamId || m.teamAId;
+        if (m.innings.length === 0) {
+          openFirstInningsSetupModal(m, battingId);
+          return;
         }
         state.activeMatchId = m.id;
         state.activeTab = 'scorer';
@@ -892,6 +1035,7 @@
           const who = document.querySelector('input[name="wkWho"]:checked').value;
           const nextBatInp = document.getElementById('wkNextBat');
           const nextBatterName = nextBatInp ? nextBatInp.value.trim() : '';
+          if (nextBatterName) addPlayerToTeam(inn.battingTeamId, nextBatterName);
           closeModal();
           recordBall({ runsOffBat: selectedWkRuns, extraType: null, extraRuns: 0, isWicket: true, wicketType: wt, runOutWho: who, nextBatterName });
         });
@@ -940,17 +1084,25 @@
         const existing = Object.keys(inn.bowlingStats || {});
         const pool = Array.from(new Set([...bowlTeam.players, ...existing]));
         const chips = pool.filter(p => p !== inn.bowler).map(p =>
-          `<button type="button" data-pick-bowler="${escapeHtml(p)}" class="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-semibold text-slate-700">${escapeHtml(p)}</button>`
+          `<button type="button" data-pick-bowler="${escapeHtml(p)}" class="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-semibold text-slate-700 flex items-center">${escapeHtml(p)}${roleBadgeHtml(bowlTeam, p)}</button>`
         ).join('');
 
         openModal(`
-          <div class="mb-3">
-            <h3 class="text-base font-extrabold text-slate-900">${isEndOfOver ? `End of Over ${Math.floor(inn.legalBalls / 6)}!` : 'Change Bowler'}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">${isEndOfOver ? 'Strike has swapped automatically. Select next bowler:' : 'Enter or pick bowler name:'}</p>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-slate-900">${isEndOfOver ? `End of Over ${Math.floor(inn.legalBalls / 6)}!` : 'Bowler — Pick / Rename'}</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
           </div>
-          <input id="newBowlerInp" type="text" placeholder="Bowler name" value="${escapeHtml(pool.find(p => p !== inn.bowler) || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
-          ${chips ? `<div class="flex flex-wrap gap-1.5 mb-4">${chips}</div>` : ''}
-          <button type="button" id="btnSaveBowler" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Start Next Over</button>
+          <p class="text-xs text-slate-500 mb-3">${isEndOfOver ? 'Strike swapped automatically. Pick next bowler or type a new player name:' : 'Pick another bowler, add a new player, or rename the current bowler:'}</p>
+          <input id="newBowlerInp" type="text" placeholder="Bowler name (new names auto-added)" value="${escapeHtml(isEndOfOver ? (pool.find(p => p !== inn.bowler) || '') : inn.bowler)}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
+          ${chips ? `<div class="flex flex-wrap gap-1.5 mb-3">${chips}</div>` : ''}
+          ${!isEndOfOver ? `
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnRenameBowler" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Rename Current</button>
+              <button type="button" id="btnSaveBowler" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Set Bowler</button>
+            </div>
+          ` : `
+            <button type="button" id="btnSaveBowler" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Start Next Over</button>
+          `}
         `);
 
         document.querySelectorAll('[data-pick-bowler]').forEach(btn => {
@@ -958,8 +1110,28 @@
             document.getElementById('newBowlerInp').value = btn.getAttribute('data-pick-bowler');
           });
         });
+        const btnRename = document.getElementById('btnRenameBowler');
+        if (btnRename) {
+          btnRename.addEventListener('click', () => {
+            const val = document.getElementById('newBowlerInp').value.trim();
+            if (!val) { closeModal(); return; }
+            renamePlayerEverywhere(inn.bowlingTeamId, inn.bowler, val, inn);
+            saveState();
+            closeModal();
+            render();
+            showToast('Bowler renamed!');
+          });
+        }
         document.getElementById('btnSaveBowler').addEventListener('click', () => {
           const val = document.getElementById('newBowlerInp').value.trim() || inn.bowler;
+          const oldBowler = inn.bowler;
+          addPlayerToTeam(inn.bowlingTeamId, val);
+          if (!isEndOfOver && val !== oldBowler && inn.bowlingStats && inn.bowlingStats[oldBowler]) {
+            const st = inn.bowlingStats[oldBowler];
+            if (st.legalBalls === 0 && st.runs === 0 && st.wickets === 0 && st.wides === 0 && st.noBalls === 0) {
+              delete inn.bowlingStats[oldBowler];
+            }
+          }
           inn.bowler = val;
           ensureBowler(inn, val);
           saveState();
@@ -975,17 +1147,21 @@
         const current = role === 'striker' ? inn.striker : inn.nonStriker;
         const batTeam = getTeam(inn.battingTeamId);
         const chips = batTeam.players.map(p =>
-          `<button type="button" data-pick-bat="${escapeHtml(p)}" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-semibold text-slate-700">${escapeHtml(p)}</button>`
+          `<button type="button" data-pick-bat="${escapeHtml(p)}" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-semibold text-slate-700 flex items-center">${escapeHtml(p)}${roleBadgeHtml(batTeam, p)}</button>`
         ).join('');
 
         openModal(`
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-2">
             <h3 class="text-base font-extrabold text-slate-900">${role === 'striker' ? 'Striker Batsman' : 'Non-Striker Batsman'}</h3>
             <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
           </div>
-          <input id="editBatInp" type="text" value="${escapeHtml(current)}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
-          ${chips ? `<div class="flex flex-wrap gap-1.5 mb-4">${chips}</div>` : ''}
-          <button type="button" id="btnSaveBat" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Name</button>
+          <p class="text-[11px] text-slate-500 mb-2.5">Naam rename korte paro ba squad/notun player add korte paro.</p>
+          <input id="editBatInp" type="text" value="${escapeHtml(current)}" placeholder="Type player name" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
+          ${chips ? `<div class="flex flex-wrap gap-1.5 mb-3">${chips}</div>` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnRenameBat" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Rename Current</button>
+            <button type="button" id="btnSaveBat" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Set / Add Player</button>
+          </div>
         `);
 
         document.querySelectorAll('[data-pick-bat]').forEach(btn => {
@@ -993,9 +1169,19 @@
             document.getElementById('editBatInp').value = btn.getAttribute('data-pick-bat');
           });
         });
+        document.getElementById('btnRenameBat').addEventListener('click', () => {
+          const val = document.getElementById('editBatInp').value.trim();
+          if (!val) { closeModal(); return; }
+          renamePlayerEverywhere(inn.battingTeamId, current, val, inn);
+          saveState();
+          closeModal();
+          render();
+          showToast('Player renamed!');
+        });
         document.getElementById('btnSaveBat').addEventListener('click', () => {
           const val = document.getElementById('editBatInp').value.trim();
           if (!val) { closeModal(); return; }
+          addPlayerToTeam(inn.battingTeamId, val);
           if (val !== current) {
             if (inn.battingStats[current] && !inn.battingStats[val] && inn.battingStats[current].balls === 0 && inn.battingStats[current].runs === 0) {
               delete inn.battingStats[current];
@@ -1005,6 +1191,33 @@
             ensureBatter(inn, val);
           }
           saveState();
+          closeModal();
+          render();
+        });
+      }
+
+      function openRenameScorecardPlayerModal(teamId, oldName, innIdx) {
+        const m = getMatchById(state.activeMatchId);
+        const ix = (m && m.innings) ? m.innings[innIdx] : null;
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-slate-900">Edit Player Name</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Rename <b>${escapeHtml(oldName)}</b> — stats, scorecard & team squad sob jaigay update hoye jabe.</p>
+          <input id="scRenameInp" type="text" value="${escapeHtml(oldName)}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
+          <div class="flex gap-2">
+            <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+            <button type="button" id="btnScRenameSave" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save Name</button>
+          </div>
+        `);
+        document.getElementById('btnScRenameSave').addEventListener('click', () => {
+          const val = document.getElementById('scRenameInp').value.trim();
+          if (val && val !== oldName) {
+            renamePlayerEverywhere(teamId, oldName, val, ix);
+            saveState();
+            showToast('Player name updated!');
+          }
           closeModal();
           render();
         });
@@ -1413,57 +1626,133 @@
 
       function openEditTeamModal(teamId) {
         const t = getTeam(teamId);
-        openModal(`
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-base font-extrabold text-slate-900">Edit Team</h3>
-            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
-          </div>
-          <div class="space-y-3 mb-4">
-            <div class="grid grid-cols-3 gap-2">
-              <div class="col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Team Name</label>
-                <input id="etName" type="text" value="${escapeHtml(t.name)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        let chosenColor = t.color;
+        let draftCaptain = t.captain || '';
+        let draftVC = t.viceCaptain || '';
+
+        function renderTeamModal() {
+          const playerRows = t.players.map((p, idx) => {
+            const isC = draftCaptain === p;
+            const isVC = draftVC === p;
+            return `
+              <div class="flex items-center gap-1.5">
+                <input type="text" data-pidx="${idx}" value="${escapeHtml(p)}" class="squad-p-inp flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" data-set-c="${idx}" title="Captain" class="px-2 py-1.5 rounded-lg text-[10px] font-black border shrink-0 ${isC ? 'bg-amber-400 border-amber-500 text-amber-950' : 'bg-white border-slate-200 text-slate-500'}">C</button>
+                <button type="button" data-set-vc="${idx}" title="Vice-Captain" class="px-2 py-1.5 rounded-lg text-[10px] font-black border shrink-0 ${isVC ? 'bg-sky-500 border-sky-600 text-white' : 'bg-white border-slate-200 text-slate-500'}">VC</button>
+                <button type="button" data-del-p="${idx}" title="Remove" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">&times;</button>
+              </div>
+            `;
+          }).join('') || '<div class="text-xs text-slate-400 italic py-1">No players yet — add below!</div>';
+
+          openModal(`
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-extrabold text-slate-900">Edit Team & Squad</h3>
+              <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+            </div>
+            <div class="space-y-3 mb-4">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Team Name</label>
+                  <input id="etName" type="text" value="${escapeHtml(t.name)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Short</label>
+                  <input id="etShort" type="text" maxlength="4" value="${escapeHtml(t.short)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold uppercase" />
+                </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Short (2-3)</label>
-                <input id="etShort" type="text" maxlength="4" value="${escapeHtml(t.short)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold uppercase" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Badge Color</label>
+                <div class="flex gap-2">
+                  ${['#059669','#d97706','#4f46e5','#dc2626','#0891b2','#7c3aed','#db2777','#0f172a'].map(c => `
+                    <button type="button" data-color="${c}" class="color-swatch w-7 h-7 rounded-full border-2 ${chosenColor===c?'border-slate-900 scale-110':'border-transparent'}" style="background:${c}"></button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-semibold text-slate-600">Squad Players (C = Captain, VC = Vice-Captain)</label>
+                  <span class="text-[10px] font-bold text-slate-400">${t.players.length}</span>
+                </div>
+                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5 mb-2">${playerRows}</div>
+                <div class="flex gap-1.5">
+                  <input id="etAddPlayer" type="text" placeholder="Add new player name..." class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <button type="button" id="btnAddSquadPlayer" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0">+ Add</button>
+                </div>
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Badge Color</label>
-              <div class="flex gap-2">
-                ${['#059669','#d97706','#4f46e5','#dc2626','#0891b2','#7c3aed','#db2777','#0f172a'].map(c => `
-                  <button type="button" data-color="${c}" class="color-swatch w-7 h-7 rounded-full border-2 ${t.color===c?'border-slate-900 scale-110':'border-transparent'}" style="background:${c}"></button>
-                `).join('')}
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Players (comma-separated, optional)</label>
-              <textarea id="etPlayers" rows="3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium">${escapeHtml(t.players.join(', '))}</textarea>
-            </div>
-          </div>
-          <button type="button" id="btnSaveTeam" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Team</button>
-        `);
+            <button type="button" id="btnSaveTeam" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Save Team & Squad</button>
+          `);
 
-        let chosenColor = t.color;
-        document.querySelectorAll('.color-swatch').forEach(sw => {
-          sw.addEventListener('click', () => {
-            chosenColor = sw.getAttribute('data-color');
-            document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('border-slate-900', 'scale-110'));
-            sw.classList.add('border-slate-900', 'scale-110');
+          function syncInputs() {
+            const newNameEl = document.getElementById('etName');
+            const newShortEl = document.getElementById('etShort');
+            if (newNameEl) t.name = newNameEl.value.trim() || t.name;
+            if (newShortEl) t.short = (newShortEl.value.trim() || t.short).toUpperCase().slice(0, 4);
+            document.querySelectorAll('.squad-p-inp').forEach(inp => {
+              const i = parseInt(inp.getAttribute('data-pidx'), 10);
+              const oldP = t.players[i];
+              const newP = inp.value.trim();
+              if (newP && newP !== oldP) {
+                renamePlayerEverywhere(t.id, oldP, newP, null);
+                if (draftCaptain === oldP) draftCaptain = newP;
+                if (draftVC === oldP) draftVC = newP;
+              }
+            });
+          }
+
+          document.querySelectorAll('.color-swatch').forEach(sw => {
+            sw.addEventListener('click', () => {
+              chosenColor = sw.getAttribute('data-color');
+              document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('border-slate-900', 'scale-110'));
+              sw.classList.add('border-slate-900', 'scale-110');
+            });
           });
-        });
-
-        document.getElementById('btnSaveTeam').addEventListener('click', () => {
-          t.name = document.getElementById('etName').value.trim() || t.name;
-          t.short = (document.getElementById('etShort').value.trim() || t.short).toUpperCase().slice(0, 4);
-          t.color = chosenColor;
-          t.players = document.getElementById('etPlayers').value.split(',').map(s => s.trim()).filter(Boolean);
-          saveState();
-          closeModal();
-          render();
-          showToast('Team updated!');
-        });
+          document.querySelectorAll('[data-set-c]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              syncInputs();
+              const p = t.players[parseInt(btn.getAttribute('data-set-c'), 10)];
+              if (draftCaptain === p) draftCaptain = '';
+              else { draftCaptain = p; if (draftVC === p) draftVC = ''; }
+              renderTeamModal();
+            });
+          });
+          document.querySelectorAll('[data-set-vc]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              syncInputs();
+              const p = t.players[parseInt(btn.getAttribute('data-set-vc'), 10)];
+              if (draftVC === p) draftVC = '';
+              else { draftVC = p; if (draftCaptain === p) draftCaptain = ''; }
+              renderTeamModal();
+            });
+          });
+          document.querySelectorAll('[data-del-p]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              syncInputs();
+              const i = parseInt(btn.getAttribute('data-del-p'), 10);
+              const removed = t.players.splice(i, 1)[0];
+              if (draftCaptain === removed) draftCaptain = '';
+              if (draftVC === removed) draftVC = '';
+              renderTeamModal();
+            });
+          });
+          document.getElementById('btnAddSquadPlayer').addEventListener('click', () => {
+            syncInputs();
+            const val = document.getElementById('etAddPlayer').value.trim();
+            if (val && !t.players.includes(val)) t.players.push(val);
+            renderTeamModal();
+          });
+          document.getElementById('btnSaveTeam').addEventListener('click', () => {
+            syncInputs();
+            t.color = chosenColor;
+            t.captain = draftCaptain;
+            t.viceCaptain = draftVC;
+            saveState();
+            closeModal();
+            render();
+            showToast('Team & squad updated!');
+          });
+        }
+        renderTeamModal();
       }
 
       window._closeModal = closeModal;
@@ -1696,16 +1985,17 @@
             const bt = getTeam(ix.battingTeamId);
             const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(name)}<div class="text-[10px] text-slate-400 font-normal">${escapeHtml(st.outText)}</div></td>
+                <td class="py-1.5 pr-2 font-semibold text-slate-800"><button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal">${escapeHtml(st.outText)}</div></td>
                 <td class="py-1.5 px-1 text-right font-extrabold tabular-nums">${st.runs}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
                 <td class="py-1.5 px-1 text-right text-slate-500 tabular-nums">${st.fours}</td>
                 <td class="py-1.5 pl-1 text-right text-slate-500 tabular-nums">${st.sixes}</td>
               </tr>
             `).join('');
+            const bwt = getTeam(ix.bowlingTeamId);
             const bowlRows = Object.entries(ix.bowlingStats || {}).map(([name, st]) => `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(name)}</td>
+                <td class="py-1.5 pr-2 font-semibold text-slate-800"><button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>${roleBadgeHtml(bwt, name)}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
                 <td class="py-1.5 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
@@ -1770,21 +2060,21 @@
               <button type="button" id="btnEditStriker" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-slate-50 text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(inn.striker)} *</span>
+                  <span class="text-sm font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.striker)} *${roleBadgeHtml(batTeam, inn.striker)}</span>
                 </div>
                 <span class="text-xs font-bold tabular-nums text-slate-800 ml-2">${strikerSt.runs} <span class="text-slate-400 font-semibold">(${strikerSt.balls})</span> • SR ${calcStrikeRate(strikerSt.runs, strikerSt.balls)}</span>
               </button>
               <button type="button" id="btnEditNonStriker" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-slate-50 text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
-                  <span class="text-sm font-semibold text-slate-700 truncate">${escapeHtml(inn.nonStriker)}</span>
+                  <span class="text-sm font-semibold text-slate-700 truncate flex items-center">${escapeHtml(inn.nonStriker)}${roleBadgeHtml(batTeam, inn.nonStriker)}</span>
                 </div>
                 <span class="text-xs font-semibold tabular-nums text-slate-600 ml-2">${nonStrikerSt.runs} <span class="text-slate-400">(${nonStrikerSt.balls})</span> • SR ${calcStrikeRate(nonStrikerSt.runs, nonStrikerSt.balls)}</span>
               </button>
               <button type="button" id="btnEditBowler" class="w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 hover:bg-slate-100 text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Bowl</span>
-                  <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(inn.bowler)}</span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.bowler)}${roleBadgeHtml(bowlTeam, inn.bowler)}</span>
                 </div>
                 <span class="text-xs font-bold tabular-nums text-slate-700 ml-2">${bowlerSt.wickets}-${bowlerSt.runs} <span class="text-slate-500 font-medium">(${formatOvers(bowlerSt.legalBalls)} ov)</span></span>
               </button>
@@ -1841,6 +2131,10 @@
             </div>
           </div>
 
+          <div class="flex gap-2">
+            <button type="button" id="btnBatSquad" class="flex-1 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm">✏️ ${escapeHtml(batTeam.short)} Squad / +Player</button>
+            <button type="button" id="btnBowlSquad" class="flex-1 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm">✏️ ${escapeHtml(bowlTeam.short)} Squad / +Player</button>
+          </div>
           ${scorecardHtml}
         `;
       }
@@ -1969,7 +2263,7 @@
               <div class="w-10 h-10 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0 shadow-sm" style="background:${t.color}">${escapeHtml(t.short)}</div>
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(t.name)}</div>
-                <div class="text-[11px] text-slate-500 truncate">${t.players.length > 0 ? t.players.join(', ') : 'No player names added'}</div>
+                <div class="text-[11px] text-slate-500 truncate">${t.players.length > 0 ? t.players.map(p => escapeHtml(p) + (t.captain===p?' (C)':(t.viceCaptain===p?' (VC)':''))).join(', ') : 'No player names added'}</div>
               </div>
             </div>
             <button type="button" data-edit-team="${t.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0">Edit</button>
@@ -2161,6 +2455,23 @@
           if (eB) eB.addEventListener('click', () => {
             const m = getMatchById(state.activeMatchId);
             if (m) openNewBowlerModal(m, false);
+          });
+          const btnBatSq = document.getElementById('btnBatSquad');
+          if (btnBatSq) btnBatSq.addEventListener('click', () => {
+            const m = getMatchById(state.activeMatchId);
+            const inn = getCurrentInnings(m);
+            if (inn) openEditTeamModal(inn.battingTeamId);
+          });
+          const btnBowlSq = document.getElementById('btnBowlSquad');
+          if (btnBowlSq) btnBowlSq.addEventListener('click', () => {
+            const m = getMatchById(state.activeMatchId);
+            const inn = getCurrentInnings(m);
+            if (inn) openEditTeamModal(inn.bowlingTeamId);
+          });
+          document.querySelectorAll('[data-sc-rename]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              openRenameScorecardPlayerModal(btn.getAttribute('data-sc-team'), btn.getAttribute('data-sc-rename'), parseInt(btn.getAttribute('data-sc-inn'), 10));
+            });
           });
           const bsc = document.getElementById('btnShareCompleted');
           if (bsc) bsc.addEventListener('click', () => {
