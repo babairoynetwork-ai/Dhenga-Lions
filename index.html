@@ -6,7 +6,7 @@
   <title>DHENGA LIONS Cricket Cup</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="theme-color" content="#047857" />
+  <meta name="theme-color" content="#881337" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -90,9 +90,81 @@
     .vo-card-live.vo-card-sel { border-color: #dc2626 !important; box-shadow: 0 6px 18px -4px rgba(220,38,38,0.28); }
     @keyframes dlCardBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.16); } 50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.26); } }
     .vo-live-dot { width: 6px; height: 6px; border-radius: 999px; background: #dc2626; display: inline-block; }
+
+    /* v9 Dynamic Full-App Themes (League 4 + Semi-Final Violet + Grand Final Gold) */
+    :root {
+      --dl-bg-grad: linear-gradient(135deg, #120709 0%, #881337 58%, #e11d48 100%);
+      --dl-accent: #fda4af;
+      --dl-accent-deep: #be123c;
+      --dl-accent-soft: #fff1f2;
+      --dl-glow: 0 12px 32px -10px rgba(136, 19, 55, 0.48);
+      --dl-body-bg: #f8f4f5;
+      --dl-strip-bg: #f1e8ea;
+      --dl-strip-border: #e5d5d9;
+    }
+    body[data-dl-theme="crimson"] {
+      --dl-bg-grad: linear-gradient(135deg, #120709 0%, #881337 58%, #e11d48 100%);
+      --dl-accent: #fda4af; --dl-accent-deep: #be123c; --dl-accent-soft: #fff1f2;
+      --dl-glow: 0 12px 32px -10px rgba(136, 19, 55, 0.48);
+      --dl-body-bg: #f8f4f5; --dl-strip-bg: #f1e8ea; --dl-strip-border: #e5d5d9;
+    }
+    body[data-dl-theme="cyan"] {
+      --dl-bg-grad: linear-gradient(135deg, #090d12 0%, #0c4a6e 58%, #0891b2 100%);
+      --dl-accent: #67e8f9; --dl-accent-deep: #0369a1; --dl-accent-soft: #ecfeff;
+      --dl-glow: 0 12px 32px -10px rgba(8, 145, 178, 0.45);
+      --dl-body-bg: #f1f5f9; --dl-strip-bg: #e2ecf2; --dl-strip-border: #cbdbe6;
+    }
+    body[data-dl-theme="aurora"] {
+      --dl-bg-grad: linear-gradient(135deg, #040d11 0%, #115e59 56%, #047857 100%);
+      --dl-accent: #99f6e4; --dl-accent-deep: #0f766e; --dl-accent-soft: #f0fdfa;
+      --dl-glow: 0 12px 32px -10px rgba(15, 118, 110, 0.45);
+      --dl-body-bg: #f0f7f6; --dl-strip-bg: #e0f0ed; --dl-strip-border: #c5ded9;
+    }
+    body[data-dl-theme="titanium"] {
+      --dl-bg-grad: linear-gradient(135deg, #0d0f13 0%, #374151 58%, #64748b 100%);
+      --dl-accent: #e2e8f0; --dl-accent-deep: #334155; --dl-accent-soft: #f1f5f9;
+      --dl-glow: 0 12px 32px -10px rgba(51, 65, 85, 0.45);
+      --dl-body-bg: #f1f5f9; --dl-strip-bg: #e2e8f0; --dl-strip-border: #cbd5e1;
+    }
+    body[data-dl-theme="violet"] {
+      --dl-bg-grad: linear-gradient(135deg, #0f0b1e 0%, #3b0764 56%, #7c3aed 100%);
+      --dl-accent: #ddd6fe; --dl-accent-deep: #6d28d9; --dl-accent-soft: #f5f3ff;
+      --dl-glow: 0 12px 34px -10px rgba(91, 33, 182, 0.5);
+      --dl-body-bg: #f5f3ff; --dl-strip-bg: #ebe5ff; --dl-strip-border: #d8cfff;
+    }
+    body[data-dl-theme="gold"] {
+      --dl-bg-grad: linear-gradient(135deg, #0c0a09 0%, #451a03 55%, #b45309 100%);
+      --dl-accent: #fde68a; --dl-accent-deep: #b45309; --dl-accent-soft: #fffbeb;
+      --dl-glow: 0 14px 36px -10px rgba(180, 83, 9, 0.55);
+      --dl-body-bg: #faf6ee; --dl-strip-bg: #f3ead6; --dl-strip-border: #e5d2a7;
+    }
+    body { background-color: var(--dl-body-bg); transition: background-color 0.35s ease; }
+    .pitch-gradient { background: var(--dl-bg-grad) !important; transition: background 0.35s ease; }
+    .score-card-glow { box-shadow: var(--dl-glow) !important; }
+    #voMatchStripWrap { background: var(--dl-strip-bg) !important; border-bottom-color: var(--dl-strip-border) !important; transition: background 0.35s ease; }
+    .dl-theme-sub { color: var(--dl-accent) !important; }
+    .dl-nav-active { color: var(--dl-accent-deep) !important; background: var(--dl-accent-soft) !important; border-top-color: var(--dl-accent-deep) !important; }
+    .dl-comm-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.24);
+      font-size: 10.5px; font-weight: 700; color: #ffffff;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cloud-sync-dot {
+      position: absolute; top: 3px; right: 3px;
+      width: 7px; height: 7px; border-radius: 999px;
+      border: 1.5px solid rgba(15,23,42,0.7);
+      background: #94a3b8;
+    }
+    .cloud-dot-saved { background: #22c55e; }
+    .cloud-dot-syncing { background: #f59e0b; animation: pulse 0.9s infinite; }
+    .cloud-dot-error { background: #ef4444; }
+    @keyframes dlSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .dl-spin { animation: dlSpin 0.8s linear infinite; }
   </style>
 </head>
-<body class="min-h-screen antialiased">
+<body data-dl-theme="crimson" class="min-h-screen antialiased">
 
   <!-- Top Header -->
   <header class="pitch-gradient text-white sticky top-0 z-30 shadow-md">
@@ -106,6 +178,10 @@
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <span id="liveViewBadge" class="hidden px-2 py-1 rounded-full bg-red-500 text-white text-[10px] font-black uppercase tracking-wide animate-pulse">LIVE VIEW</span>
+        <button id="btnCloudUpload" type="button" class="relative px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition flex items-center justify-center" title="Upload Score to Cloud (Admin Only)">
+          <svg id="cloudUploadIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="m16 16-4-4-4 4"></path></svg>
+          <span id="cloudSyncDot" class="cloud-sync-dot" aria-hidden="true"></span>
+        </button>
         <button id="btnInstallApp" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-[11px] font-black transition flex items-center gap-1 shadow-sm" title="Install App">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           <span class="hidden sm:inline">Install</span>
@@ -403,20 +479,86 @@
         return `${raw}/dhenga_lions_cup.json`;
       }
 
-      function pushStateToFirebase() {
-        if (IS_VIEW_ONLY || !adminUnlocked) return;
+      const DL_LEAGUE_THEMES = {
+        crimson:  { name: 'Crimson Night (Default)', meta: '#881337' },
+        cyan:     { name: 'Carbon Cyan Pro',         meta: '#0c4a6e' },
+        aurora:   { name: 'Aurora Teal Glass',       meta: '#115e59' },
+        titanium: { name: 'Titanium Slate Silver',   meta: '#374151' }
+      };
+      const DL_META_COLORS = {
+        crimson: '#881337', cyan: '#0c4a6e', aurora: '#115e59',
+        titanium: '#374151', violet: '#3b0764', gold: '#451a03'
+      };
+      function getMatchThemeKey(m) {
+        if (!m) return 'crimson';
+        if (m.stage === 'Final') return 'gold';
+        if (m.stage === 'Semi-Final') return 'violet';
+        return (m.theme && DL_LEAGUE_THEMES[m.theme]) ? m.theme : 'crimson';
+      }
+      function applyActiveTheme(m) {
+        const key = getMatchThemeKey(m);
+        if (document.body) document.body.setAttribute('data-dl-theme', key);
+        const mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.setAttribute('content', DL_META_COLORS[key] || '#881337');
+      }
+      function formatCommentators(val) {
+        if (!val) return '';
+        const arr = String(val).split(',').map(s => s.trim()).filter(Boolean);
+        return arr.join(' • ');
+      }
+      function getStageBadgeText(m) {
+        if (!m) return '';
+        if (m.isTest) return '🧪 TEST MATCH';
+        if (m.stage === 'Final') return '🏆 GRAND FINAL';
+        if (m.stage === 'Semi-Final') return '🔥 SEMI-FINAL';
+        return 'Match #' + m.number;
+      }
+
+      let cloudSyncStatus = 'idle';
+      let voPollTimer = null;
+      function updateCloudSyncUI(status) {
+        cloudSyncStatus = status;
+        const dot = document.getElementById('cloudSyncDot');
+        const ico = document.getElementById('cloudUploadIcon');
+        if (dot) {
+          dot.className = 'cloud-sync-dot' + (status === 'saved' ? ' cloud-dot-saved' : (status === 'syncing' ? ' cloud-dot-syncing' : (status === 'error' ? ' cloud-dot-error' : '')));
+        }
+        if (ico) ico.classList.toggle('dl-spin', status === 'syncing');
+      }
+
+      function buildCloudPayload() {
+        // Strip plaintext Admin PIN so it stays strictly local on the scorer's phone
+        const copy = JSON.parse(JSON.stringify(state));
+        if (copy && copy.settings && Object.prototype.hasOwnProperty.call(copy.settings, 'adminPin')) {
+          delete copy.settings.adminPin;
+        }
+        return copy;
+      }
+
+      function pushStateToFirebase(immediate) {
+        if (IS_VIEW_ONLY || !adminUnlocked) return Promise.resolve(false);
         const ep = getFirebaseEndpoint();
-        if (!ep) return;
+        if (!ep) return Promise.resolve(false);
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => {
-          try {
-            fetch(ep, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(state)
-            }).catch(() => {});
-          } catch (e) {}
-        }, 250);
+        const doPut = () => {
+          updateCloudSyncUI('syncing');
+          return fetch(ep, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildCloudPayload())
+          }).then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            updateCloudSyncUI('saved');
+            return true;
+          }).catch(() => {
+            updateCloudSyncUI('error');
+            return false;
+          });
+        };
+        if (immediate) return doPut();
+        return new Promise((resolve) => {
+          syncTimer = setTimeout(() => { doPut().then(resolve); }, 250);
+        });
       }
 
       async function pullStateFromFirebase() {
@@ -432,7 +574,11 @@
             const keepCard = state.showFullScorecard;
             const keepOvers = state.showAllOvers;
             const keepFb = state.settings?.firebaseUrl || URL_DB;
+            const keepPin = state.settings?.adminPin || '';
             state = data;
+            if (state.settings && !state.settings.adminPin && keepPin) {
+              state.settings.adminPin = keepPin;
+            }
             if (IS_VIEW_ONLY) {
               const allowed = ['scorer', 'table'];
               if (allowed.includes(keepTab)) state.activeTab = keepTab;
@@ -719,6 +865,7 @@
 
         sourceMatches.forEach(m => {
           if (!m || (!isTestMode && m.status !== 'completed')) return;
+          if (!isTestMode && (m.stage === 'Semi-Final' || m.stage === 'Final')) return;
           if (isTestMode && (!m.innings || m.innings.length === 0) && m.status !== 'completed') return;
           const maxLegalBalls = getMatchOvers(m) * 6;
           const a = map[m.teamAId];
@@ -2095,7 +2242,10 @@
         let selB = m.teamBId || state.teams[1].id;
         let tossWinnerId = (m.tossWinnerId === selA || m.tossWinnerId === selB) ? m.tossWinnerId : selA;
         let tossDecision = m.tossDecision || 'bat';
-        let matchOvers = getMatchOvers(m);
+        let matchOvers = Math.max(1, Math.min(15, parseInt(getMatchOvers(m), 10) || 8));
+        let matchStage = (m.stage === 'Semi-Final' || m.stage === 'Final') ? m.stage : 'League';
+        let matchTheme = (m.theme && DL_LEAGUE_THEMES[m.theme]) ? m.theme : 'crimson';
+        let matchCommentators = m.commentators || '';
 
         function renderTossModal() {
           const tA = getTeam(selA);
@@ -2106,20 +2256,40 @@
           const batFirstTeam = tossDecision === 'bat' ? winnerTeam : otherTeam;
           const optsA = state.teams.map(t => `<option value="${t.id}" ${t.id===selA?'selected':''}>${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
           const optsB = state.teams.map(t => `<option value="${t.id}" ${t.id===selB?'selected':''}>${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
+          const oversOpts = Array.from({ length: 15 }, (_, i) => i + 1).map(ov => `<option value="${ov}" ${matchOvers===ov?'selected':''}>${ov} Over${ov===1?'':'s'}</option>`).join('');
+          const themeOpts = Object.entries(DL_LEAGUE_THEMES).map(([k, v]) => `<option value="${k}" ${matchTheme===k?'selected':''}>${escapeHtml(v.name)}</option>`).join('');
+          const modalHead = matchStage === 'Final' ? '🏆 Grand Final Setup' : (matchStage === 'Semi-Final' ? '🔥 Semi-Final Setup' : `Match #${m.number} — Teams & Toss`);
 
           openModal(`
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-base font-extrabold text-slate-900">${m.stage === 'Final' ? '🏆 Grand Final Setup' : `Match #${m.number} — Teams & Toss`}</h3>
+              <h3 class="text-base font-extrabold text-slate-900">${modalHead}</h3>
               <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
             </div>
-            <p class="text-[11px] text-slate-500 mb-3">1. Select the 2 teams • 2. Record Manual Toss • 3. Choose lineups</p>
+            <p class="text-[11px] text-slate-500 mb-3">1. Overs, Stage & Theme • 2. Teams & Manual Toss • 3. Commentators</p>
             <div class="space-y-3 mb-4">
-              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Overs for this match (Weather Override)</label>
-                <div class="flex items-center gap-1.5">
-                  ${[5,6,8,10].map(ov => `<button type="button" data-sm-ov="${ov}" class="flex-1 py-1.5 rounded-lg border text-xs font-extrabold ${matchOvers===ov?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300'}">${ov}</button>`).join('')}
-                  <input id="smCustomOv" type="number" min="1" max="50" value="${matchOvers}" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-black text-center bg-white" />
+              <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Overs (1–15)</label>
+                  <select id="smOversSel" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-extrabold bg-white">${oversOpts}</select>
                 </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Match Stage</label>
+                  <select id="smStageSel" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-extrabold bg-white">
+                    <option value="League" ${matchStage==='League'?'selected':''}>League Match</option>
+                    <option value="Semi-Final" ${matchStage==='Semi-Final'?'selected':''}>Semi-Final 🔥</option>
+                    <option value="Final" ${matchStage==='Final'?'selected':''}>Grand Final 🏆</option>
+                  </select>
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Match Theme (Live Synced)</label>
+                ${matchStage === 'League'
+                  ? `<select id="smThemeSel" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">${themeOpts}</select>`
+                  : `<div class="text-xs font-extrabold px-2.5 py-1.5 rounded-lg ${matchStage==='Final'?'bg-amber-100 text-amber-900 border border-amber-300':'bg-violet-100 text-violet-900 border border-violet-300'}">${matchStage==='Final'?'🏆 Auto: Premium Royal Black & Gold':'🔥 Auto: Royal Violet / Purple'}</div>`}
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">🎙️ Commentators (Optional, comma separated)</label>
+                <input id="smCommentators" type="text" value="${escapeHtml(matchCommentators)}" placeholder="e.g. Rahul, Sumon, Akash" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
               </div>
               <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                 <div>
@@ -2162,16 +2332,16 @@
             </div>
           `);
 
-          document.querySelectorAll('[data-sm-ov]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              matchOvers = parseInt(btn.getAttribute('data-sm-ov'), 10);
-              renderTossModal();
-            });
+          document.getElementById('smOversSel').addEventListener('change', (e) => {
+            matchOvers = Math.max(1, Math.min(15, parseInt(e.target.value, 10) || 8));
           });
-          document.getElementById('smCustomOv').addEventListener('change', (e) => {
-            matchOvers = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || state.settings.oversPerInnings));
+          document.getElementById('smStageSel').addEventListener('change', (e) => {
+            matchStage = e.target.value;
             renderTossModal();
           });
+          const thSel = document.getElementById('smThemeSel');
+          if (thSel) thSel.addEventListener('change', (e) => { matchTheme = e.target.value; });
+          document.getElementById('smCommentators').addEventListener('input', (e) => { matchCommentators = e.target.value; });
           document.getElementById('smTeamA').addEventListener('change', (e) => {
             selA = e.target.value;
             if (selA === selB) selB = state.teams.find(t => t.id !== selA)?.id || selB;
@@ -2186,23 +2356,25 @@
           document.getElementById('tossWinB').addEventListener('click', () => { tossWinnerId = tB.id; renderTossModal(); });
           document.getElementById('tossDecBat').addEventListener('click', () => { tossDecision = 'bat'; renderTossModal(); });
           document.getElementById('tossDecBowl').addEventListener('click', () => { tossDecision = 'bowl'; renderTossModal(); });
-          document.getElementById('btnSaveTossOnly').addEventListener('click', () => {
+          const applyMatchSetupFields = () => {
             m.customOvers = matchOvers;
+            m.stage = matchStage;
+            m.theme = matchTheme;
+            m.commentators = (matchCommentators || '').trim();
             m.teamAId = selA;
             m.teamBId = selB;
             m.tossWinnerId = tossWinnerId;
             m.tossDecision = tossDecision;
+          };
+          document.getElementById('btnSaveTossOnly').addEventListener('click', () => {
+            applyMatchSetupFields();
             saveState();
             closeModal();
             render();
-            showToast('Match teams & toss saved!');
+            showToast('Match setup saved!');
           });
           document.getElementById('btnStartAfterToss').addEventListener('click', () => {
-            m.customOvers = matchOvers;
-            m.teamAId = selA;
-            m.teamBId = selB;
-            m.tossWinnerId = tossWinnerId;
-            m.tossDecision = tossDecision;
+            applyMatchSetupFields();
             closeModal();
             startMatchScoring(m.id, batFirstTeam.id);
           });
@@ -2922,7 +3094,7 @@
           return `
             <button type="button" data-vo-strip-mid="${m.id}" class="snap-start shrink-0 w-[216px] text-left bg-white rounded-xl p-2.5 border-2 transition active:scale-[0.98] ${isLive ? 'vo-card-live' : ''} ${isSel ? (isLive ? 'vo-card-sel' : 'border-emerald-600 shadow-sm') : 'border-slate-200'}">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[10px] font-bold text-slate-500">${m.stage === 'Final' ? '🏆 FINAL' : `Match #${m.number}`}</span>
+                <span class="text-[10px] font-extrabold ${m.stage==='Final'?'text-amber-700':(m.stage==='Semi-Final'?'text-violet-700':'text-slate-500')}">${m.stage === 'Final' ? '🏆 FINAL' : (m.stage === 'Semi-Final' ? '🔥 SEMI-FINAL' : `Match #${m.number}`)}</span>
                 ${badge}
               </div>
               <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-900">
@@ -2958,6 +3130,9 @@
         if (lvb) lvb.classList.toggle('hidden', !IS_VIEW_ONLY);
         const setBtn = document.getElementById('btnOpenSettings');
         if (setBtn) setBtn.classList.toggle('hidden', IS_VIEW_ONLY);
+        const cloudBtn = document.getElementById('btnCloudUpload');
+        if (cloudBtn) cloudBtn.classList.toggle('hidden', IS_VIEW_ONLY || isPinLocked());
+        applyActiveTheme(getMatchById(state.activeMatchId));
         const navGrid = document.getElementById('bottomNavGrid');
         if (navGrid) {
           navGrid.classList.toggle('grid-cols-2', IS_VIEW_ONLY);
@@ -2977,7 +3152,7 @@
           const lbl = btn.querySelector('span');
           if (lbl && tab === 'table') lbl.textContent = IS_VIEW_ONLY ? 'Points & Report' : 'Points';
           if (tab === state.activeTab) {
-            btn.className = 'nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-emerald-700 bg-emerald-50/70 border-t-2 border-emerald-600 transition';
+            btn.className = 'nav-tab dl-nav-active flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold border-t-2 transition';
           } else {
             btn.className = 'nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 border-t-2 border-transparent transition';
           }
@@ -3335,10 +3510,14 @@
           ` : ''}
           <!-- Live Score Header Card -->
           <div class="${m.isTest ? 'bg-gradient-to-br from-indigo-900 via-indigo-700 to-sky-700' : 'pitch-gradient'} score-card-glow rounded-2xl p-4 text-white">
-            <div class="flex items-center justify-between text-[11px] text-emerald-100 font-semibold mb-1.5">
-              <span>${m.isTest ? '🧪 TEST MATCH' : (m.stage==='Final'?'🏆 FINAL':'Match #' + m.number)} • ${m.currentInningsIndex===0?'1st Innings':'2nd Innings'}</span>
-              <span class="tabular-nums">CRR: <b class="text-white">${crr}</b></span>
+            <div class="flex items-center justify-between text-[11px] dl-theme-sub font-semibold mb-1.5 gap-2">
+              <span class="truncate font-extrabold">${getStageBadgeText(m)} • ${m.currentInningsIndex===0?'1st Innings':'2nd Innings'}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!IS_VIEW_ONLY && !m.isTest ? `<button type="button" id="btnEditLiveMatchInfo" class="px-1.5 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="Change Theme, Stage, Overs or Commentators">🎨/🎙️</button>` : ''}
+                <span class="tabular-nums">CRR: <b class="text-white">${crr}</b></span>
+              </div>
             </div>
+            ${formatCommentators(m.commentators) ? `<div class="mb-2"><span class="dl-comm-pill">🎙️ Commentary: ${escapeHtml(formatCommentators(m.commentators))}</span></div>` : ''}
             <div class="flex items-end justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
@@ -4053,34 +4232,67 @@
             state.showAllOvers = !state.showAllOvers;
             saveState(); render();
           });
-          const btnLiveOv = document.getElementById('btnEditLiveOvers');
-          if (btnLiveOv && !IS_VIEW_ONLY) btnLiveOv.addEventListener('click', () => {
+          const btnLiveInfo = document.getElementById('btnEditLiveMatchInfo');
+          const openLiveMatchInfoModal = () => {
             const m = getMatchById(state.activeMatchId);
             if (!m) return;
-            const curOv = getMatchOvers(m);
+            const curOv = Math.max(1, Math.min(15, parseInt(getMatchOvers(m), 10) || 8));
+            const curStage = (m.stage === 'Semi-Final' || m.stage === 'Final') ? m.stage : 'League';
+            const curTheme = (m.theme && DL_LEAGUE_THEMES[m.theme]) ? m.theme : 'crimson';
+            const curComm = m.commentators || '';
+            const ovOpts = Array.from({ length: 15 }, (_, i) => i + 1).map(ov => `<option value="${ov}" ${curOv===ov?'selected':''}>${ov} Over${ov===1?'':'s'}</option>`).join('');
+            const thOpts = Object.entries(DL_LEAGUE_THEMES).map(([k, v]) => `<option value="${k}" ${curTheme===k?'selected':''}>${escapeHtml(v.name)}</option>`).join('');
             openModal(`
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-base font-extrabold text-slate-900">Change Match Overs</h3>
+                <h3 class="text-base font-extrabold text-slate-900">Match Controls (Live Synced)</h3>
                 <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
               </div>
-              <p class="text-xs text-slate-500 mb-3">Weather/rain change hole match-er total over ekhon-i update korte paro.</p>
-              <div class="grid grid-cols-4 gap-2 mb-3">
-                ${[5,6,8,10].map(ov => `<button type="button" data-quick-ov="${ov}" class="py-2 rounded-xl border text-xs font-extrabold ${curOv===ov?'bg-emerald-600 text-white border-emerald-600':'bg-slate-50 text-slate-700 border-slate-200'}">${ov} Ov</button>`).join('')}
+              <p class="text-xs text-slate-500 mb-3">এখানে থিম, স্টেজ, ওভার বা কমেন্টেটর বদলালে দর্শকদের ফোনেও (~৫ সেকেন্ডে) আপডেট হয়ে যাবে।</p>
+              <div class="space-y-3 mb-4">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Overs (1–15)</label>
+                    <select id="liveOvSel" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold bg-white">${ovOpts}</select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Stage</label>
+                    <select id="liveStageSel" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold bg-white">
+                      <option value="League" ${curStage==='League'?'selected':''}>League</option>
+                      <option value="Semi-Final" ${curStage==='Semi-Final'?'selected':''}>Semi-Final 🔥</option>
+                      <option value="Final" ${curStage==='Final'?'selected':''}>Final 🏆</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="liveThemeWrap">
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">League Theme</label>
+                  <select id="liveThemeSel" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">${thOpts}</select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">🎙️ Commentators (comma separated)</label>
+                  <input id="liveCommInp" type="text" value="${escapeHtml(curComm)}" placeholder="e.g. Rahul, Sumon, Akash" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white" />
+                </div>
               </div>
-              <input id="liveOvInp" type="number" min="1" max="50" value="${curOv}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3" />
-              <button type="button" id="btnSaveLiveOv" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Update Overs</button>
+              <button type="button" id="btnSaveLiveInfo" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save & Sync Live</button>
             `);
-            document.querySelectorAll('[data-quick-ov]').forEach(b => b.addEventListener('click', () => {
-              document.getElementById('liveOvInp').value = b.getAttribute('data-quick-ov');
-            }));
-            document.getElementById('btnSaveLiveOv').addEventListener('click', () => {
-              m.customOvers = Math.max(1, Math.min(50, parseInt(document.getElementById('liveOvInp').value, 10) || curOv));
+            const stEl = document.getElementById('liveStageSel');
+            const thWrap = document.getElementById('liveThemeWrap');
+            const syncThVis = () => { thWrap.classList.toggle('hidden', stEl.value !== 'League'); };
+            stEl.addEventListener('change', syncThVis);
+            syncThVis();
+            document.getElementById('btnSaveLiveInfo').addEventListener('click', () => {
+              m.customOvers = Math.max(1, Math.min(15, parseInt(document.getElementById('liveOvSel').value, 10) || curOv));
+              m.stage = stEl.value;
+              m.theme = document.getElementById('liveThemeSel').value;
+              m.commentators = (document.getElementById('liveCommInp').value || '').trim();
               const inn = getCurrentInnings(m);
               if (inn) recomputeInningsFromBalls(m, inn);
               saveState(); closeModal(); render();
-              showToast(`Match overs updated to ${m.customOvers}!`);
+              showToast('Updated & synced live! ✨');
             });
-          });
+          };
+          if (btnLiveInfo && !IS_VIEW_ONLY) btnLiveInfo.addEventListener('click', openLiveMatchInfoModal);
+          const btnLiveOv = document.getElementById('btnEditLiveOvers');
+          if (btnLiveOv && !IS_VIEW_ONLY) btnLiveOv.addEventListener('click', openLiveMatchInfoModal);
           const bt = document.getElementById('btnToggleCard');
           if (bt) bt.addEventListener('click', () => {
             state.showFullScorecard = !state.showFullScorecard;
@@ -4240,6 +4452,14 @@
         });
       });
       document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+      const btnCloudUp = document.getElementById('btnCloudUpload');
+      if (btnCloudUp) {
+        btnCloudUp.addEventListener('click', async () => {
+          if (IS_VIEW_ONLY || isPinLocked()) return;
+          const ok = await pushStateToFirebase(true);
+          showToast(ok ? 'Cloud-এ সেভ হয়েছে! ☁️✓' : 'আপলোড ব্যর্থ — ইন্টারনেট চেক করুন');
+        });
+      }
 
       document.getElementById('btnInstallApp').addEventListener('click', async () => {
         if (deferredInstallPrompt) {
@@ -4263,11 +4483,28 @@
       });
 
       // Initial render + View-Only polling + WakeLock
+      const startVoPolling = () => {
+        if (voPollTimer) return;
+        voPollTimer = setInterval(pullStateFromFirebase, 5000);
+      };
+      const stopVoPolling = () => {
+        if (voPollTimer) { clearInterval(voPollTimer); voPollTimer = null; }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (IS_VIEW_ONLY) {
+          if (document.hidden) stopVoPolling();
+          else { pullStateFromFirebase(); startVoPolling(); }
+        } else {
+          if (!document.hidden && state.settings && state.settings.wakeLock) {
+            applyWakeLock(true);
+          }
+        }
+      });
       if (IS_VIEW_ONLY) {
         state.activeTab = 'scorer';
         state.showFullScorecard = true;
         pullStateFromFirebase();
-        setInterval(pullStateFromFirebase, 5000);
+        startVoPolling();
       } else {
         if (!hadLocalStateOnBoot && getFirebaseEndpoint()) {
           pullStateFromFirebase().then((ok) => {
