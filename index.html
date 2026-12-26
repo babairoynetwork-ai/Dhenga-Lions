@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cricket Tournament Manager — 8 Overs • 5 Teams</title>
+  <title>DHENGA LIONS Cricket Cup</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#047857" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dhenga Lions" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -71,19 +78,18 @@
   <header class="pitch-gradient text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M5.6 5.6c3.8 2.8 3.8 10 0 12.8"></path>
-            <path d="M18.4 5.6c-3.8 2.8-3.8 10 0 12.8"></path>
-          </svg>
-        </div>
+        <img src="data:image/png;base64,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" alt="DHENGA LIONS" class="w-10 h-10 rounded-full object-cover border-2 border-amber-300/80 shadow-sm shrink-0 bg-emerald-950" />
         <div class="min-w-0">
-          <h1 id="headerTitle" class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">Cricket Cup • 8 Overs</h1>
-          <p id="headerSubtitle" class="text-[11px] text-emerald-100 font-medium truncate">5 Teams • Round Robin + Final</p>
+          <h1 id="headerTitle" class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">DHENGA LIONS</h1>
+          <p id="headerSubtitle" class="text-[11px] text-emerald-100 font-medium truncate">Cricket Cup • 8 Overs</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
+        <span id="liveViewBadge" class="hidden px-2 py-1 rounded-full bg-red-500 text-white text-[10px] font-black uppercase tracking-wide animate-pulse">LIVE VIEW</span>
+        <button id="btnInstallApp" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-[11px] font-black transition flex items-center gap-1 shadow-sm" title="Install App">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span class="hidden sm:inline">Install</span>
+        </button>
         <button id="btnOpenSettings" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition flex items-center gap-1" title="Settings">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"></path></svg>
           <span class="hidden sm:inline">Settings</span>
@@ -175,6 +181,8 @@
           runs: 0,
           wickets: 0,
           legalBalls: 0,
+          currentOverIdx: 0,
+          awaitingNextOver: false,
           extras: { wd: 0, nb: 0, b: 0, lb: 0 },
           striker: strikerName || 'Batsman 1',
           nonStriker: nonStrikerName || 'Batsman 2',
@@ -228,13 +236,16 @@
       function createDefaultState() {
         const teams = createDefaultTeams();
         return {
-          title: 'Local Cricket Cup',
+          title: 'DHENGA LIONS Cricket Cup',
           settings: {
             oversPerInnings: 8,
             maxWickets: 10,
             wideRuns: 1,
             noBallRuns: 1,
-            freeHitOnNoBall: true
+            freeHitOnNoBall: true,
+            firebaseUrl: '',
+            adminPin: '',
+            wakeLock: false
           },
           teams,
           matches: buildInitialMatches(teams),
@@ -250,11 +261,104 @@
             winnerId: null,
             isFlipping: false
           },
-          showFullScorecard: false
+          showFullScorecard: false,
+          showAllOvers: false
         };
       }
 
+      const urlParams = new URLSearchParams(window.location.search);
+      const IS_VIEW_ONLY = urlParams.get('view') === 'live';
+      const URL_DB = urlParams.get('db') ? urlParams.get('db').trim().replace(/\/$/, '') : '';
+      let adminUnlocked = !IS_VIEW_ONLY;
+      let deferredInstallPrompt = null;
+      let wakeLockSentinel = null;
+      let syncTimer = null;
+
       let state = loadState();
+      if (URL_DB && state.settings) {
+        state.settings.firebaseUrl = URL_DB;
+      }
+
+      function getFirebaseEndpoint() {
+        const raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || '').trim().replace(/\/$/, '');
+        if (!raw || !raw.startsWith('https://')) return '';
+        return `${raw}/dhenga_lions_cup.json`;
+      }
+
+      function pushStateToFirebase() {
+        if (IS_VIEW_ONLY || !adminUnlocked) return;
+        const ep = getFirebaseEndpoint();
+        if (!ep) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          try {
+            fetch(ep, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(state)
+            }).catch(() => {});
+          } catch (e) {}
+        }, 250);
+      }
+
+      async function pullStateFromFirebase() {
+        const ep = getFirebaseEndpoint();
+        if (!ep) return false;
+        try {
+          const res = await fetch(ep, { cache: 'no-store' });
+          if (!res.ok) return false;
+          const data = await res.json();
+          if (data && Array.isArray(data.teams) && Array.isArray(data.matches)) {
+            const keepTab = state.activeTab;
+            const keepCard = state.showFullScorecard;
+            const keepOvers = state.showAllOvers;
+            const keepFb = state.settings?.firebaseUrl || URL_DB;
+            state = data;
+            if (IS_VIEW_ONLY) {
+              state.activeTab = keepTab || state.activeTab;
+              state.showFullScorecard = keepCard;
+              state.showAllOvers = keepOvers;
+            }
+            if (keepFb && state.settings) state.settings.firebaseUrl = keepFb;
+            render();
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function applyWakeLock(enable) {
+        try {
+          if (enable && 'wakeLock' in navigator) {
+            if (!wakeLockSentinel) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            }
+          } else if (!enable && wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (e) {}
+      }
+
+      // Register Service Worker for GitHub Pages PWA Installability
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btnInstallApp');
+        if (btn) btn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('DHENGA LIONS app installed! 🦁');
+      });
 
       function loadState() {
         try {
@@ -272,11 +376,13 @@
       }
 
       function saveState() {
+        if (IS_VIEW_ONLY) return;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // ignore storage quota errors
         }
+        pushStateToFirebase();
       }
 
       // --- Helpers ---
@@ -552,6 +658,99 @@
         return rows;
       }
 
+      function countMaidensForBowler(inn, bowlerName) {
+        const byOver = {};
+        (inn.balls || []).forEach(b => {
+          if (b.bowler !== bowlerName) return;
+          if (!byOver[b.over]) byOver[b.over] = { legal: 0, runs: 0 };
+          if (b.isLegal) byOver[b.over].legal += 1;
+          if (b.extraType !== 'b' && b.extraType !== 'lb') {
+            byOver[b.over].runs += (b.totalRuns || 0);
+          }
+        });
+        return Object.values(byOver).filter(o => o.legal >= 6 && o.runs === 0).length;
+      }
+
+      function computeMatchMvpList(m) {
+        if (!m || !m.innings || m.innings.length === 0) return [];
+        const map = {};
+        function getP(teamId, name) {
+          const k = `${teamId}::${name}`;
+          if (!map[k]) map[k] = { key: k, name, teamId, pts: 0, runs: 0, balls: 0, wickets: 0, maidens: 0, breakdown: [] };
+          return map[k];
+        }
+        m.innings.forEach(inn => {
+          Object.entries(inn.battingStats || {}).forEach(([name, st]) => {
+            if (!name || (st.balls === 0 && st.runs === 0 && !st.out)) return;
+            const p = getP(inn.battingTeamId, name);
+            p.runs += st.runs;
+            p.balls += st.balls;
+            p.pts += st.runs; // +1 per run
+            p.pts += (st.fours || 0) * 1; // +1 per 4
+            p.pts += (st.sixes || 0) * 2; // +2 per 6
+            if (st.runs >= 50) p.pts += 10;
+            else if (st.runs >= 25) p.pts += 5;
+            if (st.balls >= 6 && ((st.runs / st.balls) * 100) >= 150) p.pts += 5;
+            if (st.out && st.runs === 0) p.pts -= 2; // Duck
+          });
+          Object.entries(inn.bowlingStats || {}).forEach(([name, st]) => {
+            if (!name || (st.legalBalls === 0 && st.wickets === 0)) return;
+            const p = getP(inn.bowlingTeamId, name);
+            p.wickets += st.wickets;
+            p.pts += st.wickets * 25; // +25 per non-RO wicket
+            const md = countMaidensForBowler(inn, name);
+            p.maidens += md;
+            p.pts += md * 10; // +10 per maiden
+            if (st.wickets >= 3) p.pts += 10;
+            else if (st.wickets === 2) p.pts += 5;
+            if (st.legalBalls >= 6 && ((st.runs * 6) / st.legalBalls) <= 6.0) p.pts += 5;
+          });
+        });
+        if (m.motmName && m.motmTeamId) {
+          const mp = getP(m.motmTeamId, m.motmName);
+          mp.pts += 10;
+        }
+        return Object.values(map).sort((a, b) => b.pts - a.pts || b.runs - a.runs || b.wickets - a.wickets);
+      }
+
+      function computePartnerships(inn) {
+        if (!inn) return [];
+        const parts = [];
+        let curRuns = 0;
+        let curBalls = 0;
+        let wktNum = 1;
+        let batters = [];
+        (inn.balls || []).forEach(b => {
+          if (b.batter && !batters.includes(b.batter)) batters.push(b.batter);
+          curRuns += (b.totalRuns || 0);
+          if (b.isLegal || b.extraType === 'nb') curBalls += 1;
+          if (b.wicket) {
+            parts.push({
+              wicket: wktNum,
+              label: `${wktNum}${wktNum===1?'st':(wktNum===2?'nd':(wktNum===3?'rd':'th'))} Wkt`,
+              names: batters.length ? batters.slice(-2).join(' & ') : 'Pair',
+              runs: curRuns,
+              balls: curBalls,
+              isCurrent: false
+            });
+            wktNum += 1;
+            curRuns = 0;
+            curBalls = 0;
+            batters = [];
+          }
+        });
+        const curNames = [inn.striker, inn.nonStriker].filter(Boolean).join(' & ');
+        parts.push({
+          wicket: wktNum,
+          label: inn.isCompleted ? `Unbroken (${wktNum})` : 'Current',
+          names: curNames || (batters.slice(-2).join(' & ') || 'Pair'),
+          runs: curRuns,
+          balls: curBalls,
+          isCurrent: !inn.isCompleted
+        });
+        return parts;
+      }
+
       function calculateLeaderboards() {
         const batsmen = {};
         const bowlers = {};
@@ -578,9 +777,24 @@
           });
         });
 
+        const mvpTotals = {};
+        getAllMatchesIncludingFinal().forEach(m => {
+          if (m.isTest) return;
+          computeMatchMvpList(m).forEach(mp => {
+            if (!mvpTotals[mp.key]) {
+              mvpTotals[mp.key] = { name: mp.name, teamId: mp.teamId, pts: 0, runs: 0, wickets: 0, maidens: 0 };
+            }
+            mvpTotals[mp.key].pts += mp.pts;
+            mvpTotals[mp.key].runs += mp.runs;
+            mvpTotals[mp.key].wickets += mp.wickets;
+            mvpTotals[mp.key].maidens += mp.maidens;
+          });
+        });
+
         const topBatsmen = Object.values(batsmen).sort((a, b) => b.runs - a.runs || a.balls - b.balls).slice(0, 5);
         const topBowlers = Object.values(bowlers).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs).slice(0, 5);
-        return { topBatsmen, topBowlers };
+        const topMvp = Object.values(mvpTotals).sort((a, b) => b.pts - a.pts || b.runs - a.runs).slice(0, 5);
+        return { topBatsmen, topBowlers, topMvp };
       }
 
       // --- Match Scoring Engine ---
@@ -822,6 +1036,14 @@
           }
         });
 
+        // Keep currentOverIdx in sync after ball edit/delete
+        const expectedOver = Math.floor(inn.legalBalls / 6);
+        if (inn.legalBalls > 0 && inn.legalBalls % 6 === 0 && inn.awaitingNextOver) {
+          inn.currentOverIdx = Math.max(0, expectedOver - 1);
+        } else {
+          inn.currentOverIdx = expectedOver;
+        }
+
         if (inn.wickets >= state.settings.maxWickets) {
           inn.isAllOut = true;
           inn.isCompleted = true;
@@ -1018,7 +1240,8 @@
         }
 
         const wasFreeHit = !!inn.isFreeHit;
-        const overNum = isLegal ? Math.floor((inn.legalBalls - 1) / 6) : Math.floor(inn.legalBalls / 6);
+        const activeOver = (typeof inn.currentOverIdx === 'number') ? inn.currentOverIdx : Math.floor((isLegal ? Math.max(0, inn.legalBalls - 1) : inn.legalBalls) / 6);
+        const overNum = activeOver;
         const ballInOver = isLegal ? ((inn.legalBalls - 1) % 6) + 1 : (inn.legalBalls % 6);
         inn.balls.push({
           over: overNum,
@@ -1091,14 +1314,15 @@
           }
         }
 
-        // End of over check (every 6 legal balls)
+        // End of over check (every 6 legal balls) -> Step 1: Over Completed Summary Modal
         if (isLegal && inn.legalBalls % 6 === 0) {
           const tmp = inn.striker;
           inn.striker = inn.nonStriker;
           inn.nonStriker = tmp;
+          inn.awaitingNextOver = true;
           saveState();
           render();
-          openNewBowlerModal(m, true);
+          openOverCompletedModal(m);
           return;
         }
 
@@ -1131,6 +1355,12 @@
           m.winnerId = null;
           m.isTie = true;
           m.resultText = `Match Tied (${inn1.runs} each)`;
+        }
+        // Auto-select Man of the Match using MVP formula (can be overridden in Summary modal)
+        const mvps = computeMatchMvpList(m);
+        if (mvps.length > 0 && !m.motmName) {
+          m.motmName = mvps[0].name;
+          m.motmTeamId = mvps[0].teamId;
         }
       }
 
@@ -1289,22 +1519,55 @@
         });
       }
 
+      function openOverCompletedModal(m) {
+        const inn = getCurrentInnings(m);
+        if (!inn) return;
+        const completedOverNum = Math.floor(inn.legalBalls / 6);
+        const overIdx = Math.max(0, completedOverNum - 1);
+        const overBalls = (inn.balls || []).filter(b => b.over === overIdx);
+        const overRuns = overBalls.reduce((s, b) => s + (b.totalRuns || 0), 0);
+        const overWkts = overBalls.filter(b => b.wicket).length;
+        const batTeam = getTeam(inn.battingTeamId);
+
+        openModal(`
+          <div class="text-center mb-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase mb-2">Over ${completedOverNum} Completed</div>
+            <h3 class="text-2xl font-black text-slate-900 tabular-nums">${escapeHtml(batTeam.short)}: ${inn.runs}/${inn.wickets}</h3>
+            <p class="text-xs text-slate-500 mt-1">This over: <b>${overRuns} run${overRuns===1?'':'s'}</b>${overWkts>0 ? ` • <b class="text-red-600">${overWkts} wicket${overWkts===1?'':'s'}</b>` : ''} • Strike swapped</p>
+          </div>
+          <div class="space-y-2">
+            <button type="button" id="btnProceedNextOver" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Start Over ${completedOverNum + 1} &rarr;</button>
+            <button type="button" id="btnUndoFromOverModal" class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">↩ Undo Last Ball (Fix Error / Wide / No Ball)</button>
+          </div>
+        `);
+
+        document.getElementById('btnProceedNextOver').addEventListener('click', () => {
+          closeModal();
+          openNewBowlerModal(m, true);
+        });
+        document.getElementById('btnUndoFromOverModal').addEventListener('click', () => {
+          closeModal();
+          undoLastBall();
+        });
+      }
+
       function openNewBowlerModal(m, isEndOfOver) {
         const inn = getCurrentInnings(m);
         if (!inn) return;
         const bowlTeam = getTeam(inn.bowlingTeamId);
         const existing = Object.keys(inn.bowlingStats || {});
         const pool = Array.from(new Set([...bowlTeam.players, ...existing]));
-        const chips = pool.filter(p => p !== inn.bowler).map(p =>
+        const nextOverNumber = Math.floor(inn.legalBalls / 6) + 1;
+        const chips = pool.filter(p => !isEndOfOver || p !== inn.bowler).map(p =>
           `<button type="button" data-pick-bowler="${escapeHtml(p)}" class="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-semibold text-slate-700 flex items-center">${escapeHtml(p)}${roleBadgeHtml(bowlTeam, p)}</button>`
         ).join('');
 
         openModal(`
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-base font-extrabold text-slate-900">${isEndOfOver ? `End of Over ${Math.floor(inn.legalBalls / 6)}!` : 'Bowler — Pick / Rename'}</h3>
+            <h3 class="text-base font-extrabold text-slate-900">${isEndOfOver ? `Select Bowler — Over ${nextOverNumber}` : 'Bowler — Pick / Rename'}</h3>
             <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
           </div>
-          <p class="text-xs text-slate-500 mb-3">${isEndOfOver ? 'Strike swapped automatically. Pick next bowler or type a new player name:' : 'Pick another bowler, add a new player, or rename the current bowler:'}</p>
+          <p class="text-xs text-slate-500 mb-3">${isEndOfOver ? 'Choose who will bowl the new over (or type a new player name):' : 'Pick another bowler, add a new player, or rename the current bowler:'}</p>
           <input id="newBowlerInp" type="text" placeholder="Bowler name (new names auto-added)" value="${escapeHtml(isEndOfOver ? (pool.find(p => p !== inn.bowler) || '') : inn.bowler)}" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-3" />
           ${chips ? `<div class="flex flex-wrap gap-1.5 mb-3">${chips}</div>` : ''}
           ${!isEndOfOver ? `
@@ -1313,10 +1576,7 @@
               <button type="button" id="btnSaveBowler" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Set Bowler</button>
             </div>
           ` : `
-            <div class="space-y-2">
-              <button type="button" id="btnSaveBowler" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Start Next Over</button>
-              <button type="button" id="btnUndoFromOverModal" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">↩ Undo Last Ball (Fix Error / Wide / No Ball)</button>
-            </div>
+            <button type="button" id="btnSaveBowler" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Confirm & Bowl Over ${nextOverNumber} &rarr;</button>
           `}
         `);
 
@@ -1325,13 +1585,6 @@
             document.getElementById('newBowlerInp').value = btn.getAttribute('data-pick-bowler');
           });
         });
-        const btnUndoOver = document.getElementById('btnUndoFromOverModal');
-        if (btnUndoOver) {
-          btnUndoOver.addEventListener('click', () => {
-            closeModal();
-            undoLastBall();
-          });
-        }
         const btnRename = document.getElementById('btnRenameBowler');
         if (btnRename) {
           btnRename.addEventListener('click', () => {
@@ -1356,9 +1609,15 @@
           }
           inn.bowler = val;
           ensureBowler(inn, val);
+          if (isEndOfOver) {
+            // Advance explicit over index immediately so old over balls clear & Wide/NB show on the NEW over!
+            inn.currentOverIdx = Math.floor(inn.legalBalls / 6);
+            inn.awaitingNextOver = false;
+          }
           saveState();
           closeModal();
           render();
+          if (isEndOfOver) showToast(`Over ${inn.currentOverIdx + 1}: ${val} bowling!`);
         });
       }
 
@@ -1506,6 +1765,7 @@
           lines.push(`${tB.name}: ${m.manualSummary.runsB}/${m.manualSummary.wktsB} (${formatOvers(m.manualSummary.ballsB)} ov)`);
         }
         if (m.resultText) lines.push(`*Result:* ${m.resultText}`);
+        if (m.motmName) lines.push(`*Man of the Match:* ${m.motmName} (${getTeam(m.motmTeamId).short})`);
         return lines.join('\n');
       }
 
@@ -1519,14 +1779,34 @@
             <h3 class="text-lg font-black text-slate-900">${m.isTest ? '🧪 Test Match Complete!' : 'Match Completed!'}</h3>
             ${m.isTest ? '<div class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1 inline-block mt-1">Practice match — does not affect Points Table or NRR</div>' : ''}
             <p class="text-sm font-bold text-emerald-700 mt-1">${escapeHtml(m.resultText)}</p>
+            ${(!IS_VIEW_ONLY && m.innings && m.innings.length > 0) ? (() => {
+              const mvps = computeMatchMvpList(m);
+              const opts = mvps.map(p => `<option value="${escapeHtml(p.teamId)}||${escapeHtml(p.name)}" ${m.motmName===p.name && m.motmTeamId===p.teamId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(getTeam(p.teamId).short)}) — ${p.pts} pts</option>`).join('');
+              return opts ? `<div class="mt-3 text-left bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                <label class="block text-[10px] font-black text-amber-800 uppercase mb-1">🏅 Man of the Match (+10 MVP pts)</label>
+                <select id="motmSelect" class="w-full border border-amber-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">${opts}</select>
+              </div>` : '';
+            })() : (m.motmName ? `<div class="mt-2 inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">🏅 MOTM: ${escapeHtml(m.motmName)}</div>` : '')}
           </div>
-          <pre class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-mono mb-4">${escapeHtml(shareText)}</pre>
+          <pre id="summarySharePre" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-mono mb-4">${escapeHtml(shareText)}</pre>
           <div class="flex gap-2">
             <button type="button" id="btnCopySummary" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Copy for WhatsApp</button>
             <button type="button" id="btnGoPoints" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Points Table</button>
           </div>
         `);
-        document.getElementById('btnCopySummary').addEventListener('click', () => copyText(shareText, 'Match result copied!'));
+        const motmSel = document.getElementById('motmSelect');
+        if (motmSel) {
+          motmSel.addEventListener('change', () => {
+            const [tid, nm] = motmSel.value.split('||');
+            m.motmTeamId = tid;
+            m.motmName = nm;
+            saveState();
+            const pre = document.getElementById('summarySharePre');
+            if (pre) pre.textContent = buildMatchShareText(m);
+            render();
+          });
+        }
+        document.getElementById('btnCopySummary').addEventListener('click', () => copyText(buildMatchShareText(m), 'Match result copied!'));
         document.getElementById('btnGoPoints').addEventListener('click', () => {
           closeModal();
           state.activeTab = 'table';
@@ -1626,24 +1906,48 @@
           render();
           return;
         }
-        const tA = getTeam(m.teamAId);
-        const tB = getTeam(m.teamBId);
-        let tossWinnerId = m.tossWinnerId || tA.id;
+        let selA = m.teamAId || state.teams[0].id;
+        let selB = m.teamBId || state.teams[1].id;
+        let tossWinnerId = (m.tossWinnerId === selA || m.tossWinnerId === selB) ? m.tossWinnerId : selA;
         let tossDecision = m.tossDecision || 'bat';
+        let matchOvers = getMatchOvers(m);
 
         function renderTossModal() {
-          const winnerTeam = tossWinnerId === tA.id ? tA : tB;
-          const otherTeam = tossWinnerId === tA.id ? tB : tA;
+          const tA = getTeam(selA);
+          const tB = getTeam(selB);
+          if (tossWinnerId !== selA && tossWinnerId !== selB) tossWinnerId = selA;
+          const winnerTeam = tossWinnerId === selA ? tA : tB;
+          const otherTeam = tossWinnerId === selA ? tB : tA;
           const batFirstTeam = tossDecision === 'bat' ? winnerTeam : otherTeam;
+          const optsA = state.teams.map(t => `<option value="${t.id}" ${t.id===selA?'selected':''}>${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
+          const optsB = state.teams.map(t => `<option value="${t.id}" ${t.id===selB?'selected':''}>${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
+
           openModal(`
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-base font-extrabold text-slate-900">🪙 Manual Toss Entry</h3>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-base font-extrabold text-slate-900">${m.stage === 'Final' ? '🏆 Grand Final Setup' : `Match #${m.number} — Teams & Toss`}</h3>
               <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
             </div>
-            <p class="text-xs text-slate-500 mb-3">${m.stage === 'Final' ? 'GRAND FINAL' : 'Match #' + m.number} • ${state.settings.oversPerInnings} Overs per side</p>
+            <p class="text-[11px] text-slate-500 mb-3">1. Select the 2 teams • 2. Record Manual Toss • 3. Choose lineups</p>
             <div class="space-y-3 mb-4">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Overs for this match (Weather Override)</label>
+                <div class="flex items-center gap-1.5">
+                  ${[5,6,8,10].map(ov => `<button type="button" data-sm-ov="${ov}" class="flex-1 py-1.5 rounded-lg border text-xs font-extrabold ${matchOvers===ov?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300'}">${ov}</button>`).join('')}
+                  <input id="smCustomOv" type="number" min="1" max="50" value="${matchOvers}" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-black text-center bg-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Team 1</label>
+                  <select id="smTeamA" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">${optsA}</select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Team 2</label>
+                  <select id="smTeamB" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">${optsB}</select>
+                </div>
+              </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">1. Who won the toss?</label>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Who won the toss?</label>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" id="tossWinA" class="py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-2 transition ${tossWinnerId===tA.id?'border-amber-500 bg-amber-50 text-amber-900':'border-slate-200 bg-white text-slate-700'}">
                     <span class="w-5 h-5 rounded-full text-white text-[9px] flex items-center justify-center shrink-0" style="background:${tA.color}">${escapeHtml(tA.short)}</span>
@@ -1656,36 +1960,62 @@
                 </div>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">2. ${escapeHtml(winnerTeam.short)} chose to?</label>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">${escapeHtml(winnerTeam.short)} chose to?</label>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" id="tossDecBat" class="py-2.5 rounded-xl border-2 text-xs font-extrabold transition ${tossDecision==='bat'?'border-emerald-600 bg-emerald-50 text-emerald-900':'border-slate-200 bg-white text-slate-700'}">Bat First</button>
                   <button type="button" id="tossDecBowl" class="py-2.5 rounded-xl border-2 text-xs font-extrabold transition ${tossDecision==='bowl'?'border-emerald-600 bg-emerald-50 text-emerald-900':'border-slate-200 bg-white text-slate-700'}">Bowl First</button>
                 </div>
               </div>
               <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center text-xs font-bold text-emerald-900">
-                ${escapeHtml(winnerTeam.name)} won the toss & chose to <b>${tossDecision==='bat'?'Bat':'Bowl'}</b>.<br/>
+                ${escapeHtml(winnerTeam.name)} won toss & chose to <b>${tossDecision==='bat'?'Bat':'Bowl'}</b>.<br/>
                 <span class="text-emerald-700">${escapeHtml(batFirstTeam.name)} will bat first.</span>
               </div>
             </div>
             <div class="flex gap-2">
-              <button type="button" id="btnSaveTossOnly" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Save Toss</button>
-              <button type="button" id="btnStartAfterToss" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Start Match &rarr;</button>
+              <button type="button" id="btnSaveTossOnly" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Save</button>
+              <button type="button" id="btnStartAfterToss" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Next: Lineup &rarr;</button>
             </div>
           `);
 
+          document.querySelectorAll('[data-sm-ov]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              matchOvers = parseInt(btn.getAttribute('data-sm-ov'), 10);
+              renderTossModal();
+            });
+          });
+          document.getElementById('smCustomOv').addEventListener('change', (e) => {
+            matchOvers = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || state.settings.oversPerInnings));
+            renderTossModal();
+          });
+          document.getElementById('smTeamA').addEventListener('change', (e) => {
+            selA = e.target.value;
+            if (selA === selB) selB = state.teams.find(t => t.id !== selA)?.id || selB;
+            renderTossModal();
+          });
+          document.getElementById('smTeamB').addEventListener('change', (e) => {
+            selB = e.target.value;
+            if (selB === selA) selA = state.teams.find(t => t.id !== selB)?.id || selA;
+            renderTossModal();
+          });
           document.getElementById('tossWinA').addEventListener('click', () => { tossWinnerId = tA.id; renderTossModal(); });
           document.getElementById('tossWinB').addEventListener('click', () => { tossWinnerId = tB.id; renderTossModal(); });
           document.getElementById('tossDecBat').addEventListener('click', () => { tossDecision = 'bat'; renderTossModal(); });
           document.getElementById('tossDecBowl').addEventListener('click', () => { tossDecision = 'bowl'; renderTossModal(); });
           document.getElementById('btnSaveTossOnly').addEventListener('click', () => {
+            m.customOvers = matchOvers;
+            m.teamAId = selA;
+            m.teamBId = selB;
             m.tossWinnerId = tossWinnerId;
             m.tossDecision = tossDecision;
             saveState();
             closeModal();
             render();
-            showToast('Toss saved!');
+            showToast('Match teams & toss saved!');
           });
           document.getElementById('btnStartAfterToss').addEventListener('click', () => {
+            m.customOvers = matchOvers;
+            m.teamAId = selA;
+            m.teamBId = selB;
             m.tossWinnerId = tossWinnerId;
             m.tossDecision = tossDecision;
             closeModal();
@@ -1801,10 +2131,27 @@
                 <input id="setNb" type="number" min="0" max="2" value="${state.settings.noBallRuns}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
               </div>
             </div>
-            <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 cursor-pointer">
+            <label class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 cursor-pointer">
               <input id="setFreeHit" type="checkbox" ${state.settings.freeHitOnNoBall !== false ? 'checked' : ''} class="accent-amber-600 w-4 h-4" />
               <span class="text-xs font-extrabold text-amber-900">Free Hit on No Ball (Run Out only)</span>
             </label>
+            <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 cursor-pointer">
+              <input id="setWakeLock" type="checkbox" ${state.settings.wakeLock ? 'checked' : ''} class="accent-emerald-600 w-4 h-4" />
+              <span class="text-xs font-extrabold text-emerald-900">Keep Screen Awake (Wake Lock)</span>
+            </label>
+            <div class="border-t border-slate-200 pt-2.5 space-y-2">
+              <div class="text-[11px] font-black text-slate-700 uppercase">📡 Live View-Only Link (Optional Firebase)</div>
+              <input id="setFbUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" value="${escapeHtml(state.settings.firebaseUrl || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[11px] font-medium" />
+              <input id="setPin" type="text" maxlength="8" placeholder="Admin PIN (optional, e.g. 1234)" value="${escapeHtml(state.settings.adminPin || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+              <button type="button" id="btnCopyLiveLink" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Copy Spectator Live View Link</button>
+            </div>
+            <div class="border-t border-slate-200 pt-2.5 grid grid-cols-2 gap-2">
+              <button type="button" id="btnExportJson" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold">⬇ Export Backup</button>
+              <label class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold text-center cursor-pointer">
+                ⬆ Import Backup
+                <input id="inpImportJson" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
           </div>
           <div class="flex gap-2 mb-3">
             <button type="button" id="btnSaveSettings" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Changes</button>
@@ -1821,10 +2168,55 @@
           state.settings.wideRuns = Math.max(0, Math.min(2, parseInt(document.getElementById('setWd').value, 10) || 1));
           state.settings.noBallRuns = Math.max(0, Math.min(2, parseInt(document.getElementById('setNb').value, 10) || 1));
           state.settings.freeHitOnNoBall = document.getElementById('setFreeHit').checked;
+          state.settings.wakeLock = document.getElementById('setWakeLock').checked;
+          state.settings.firebaseUrl = document.getElementById('setFbUrl').value.trim().replace(/\/$/, '');
+          state.settings.adminPin = document.getElementById('setPin').value.trim();
+          applyWakeLock(state.settings.wakeLock);
           saveState();
           closeModal();
           render();
           showToast('Settings updated!');
+        });
+
+        document.getElementById('btnCopyLiveLink').addEventListener('click', () => {
+          const base = window.location.href.split('?')[0];
+          const fb = document.getElementById('setFbUrl').value.trim().replace(/\/$/, '');
+          const link = fb ? `${base}?view=live&db=${encodeURIComponent(fb)}` : `${base}?view=live`;
+          copyText(link, 'Live View-Only Link copied!');
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `dhenga_lions_backup_${new Date().toISOString().slice(0,10)}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Backup JSON downloaded!');
+        });
+
+        document.getElementById('inpImportJson').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (parsed && Array.isArray(parsed.teams) && Array.isArray(parsed.matches)) {
+                state = parsed;
+                saveState();
+                closeModal();
+                render();
+                showToast('Backup restored successfully!');
+              } else {
+                showToast('Invalid backup file!');
+              }
+            } catch (err) {
+              showToast('Could not read JSON file!');
+            }
+          };
+          reader.readAsText(file);
         });
 
         document.getElementById('btnAskReset').addEventListener('click', () => {
@@ -1981,9 +2373,15 @@
 
       // --- Render Functions ---
       function render() {
-        document.getElementById('headerTitle').textContent = `${state.title} • ${state.settings.oversPerInnings} Overs`;
+        document.getElementById('headerTitle').textContent = state.title || 'DHENGA LIONS';
         const completedCount = state.matches.filter(m => m.status === 'completed').length;
-        document.getElementById('headerSubtitle').textContent = `5 Teams • ${completedCount}/${state.matches.length} League Matches Done`;
+        document.getElementById('headerSubtitle').textContent = IS_VIEW_ONLY
+          ? `Live Spectator View • ${completedCount}/${state.matches.length} Matches Done`
+          : `5 Teams • ${completedCount}/${state.matches.length} Done • ${state.settings.oversPerInnings} Ov`;
+        const lvb = document.getElementById('liveViewBadge');
+        if (lvb) lvb.classList.toggle('hidden', !IS_VIEW_ONLY);
+        const setBtn = document.getElementById('btnOpenSettings');
+        if (setBtn) setBtn.classList.toggle('hidden', IS_VIEW_ONLY);
 
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const tab = btn.getAttribute('data-tab');
@@ -2060,7 +2458,7 @@
                   <button type="button" data-action="manual" data-id="${m.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
                 ` : `
                   <button type="button" data-action="score" data-id="${m.id}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold btn-press">
-                    ${m.status === 'live' ? 'Resume Live Scoring' : 'Score Live'}
+                    ${m.status === 'live' ? 'Resume Live Scoring' : 'Teams / Toss / Start'}
                   </button>
                   <button type="button" data-action="manual" data-id="${m.id}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Quick Entry</button>
                 `}
@@ -2113,7 +2511,10 @@
               <h2 class="text-lg font-black text-slate-900">League Schedule</h2>
               <p class="text-xs text-slate-500">5 teams play each other once (10 matches • ${state.settings.oversPerInnings} ov)</p>
             </div>
-            <button type="button" id="btnCopySchedule" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnAddNewMatch" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">+ Match</button>
+              <button type="button" id="btnCopySchedule" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
+            </div>
           </div>
           <div class="bg-gradient-to-r from-indigo-50 to-sky-50 rounded-2xl p-3.5 border border-indigo-200 flex items-center justify-between gap-2 shadow-sm">
             <div class="min-w-0">
@@ -2185,7 +2586,7 @@
         const bowlerSt = ensureBowler(inn, inn.bowler);
 
         // Current over balls (each pill tappable to edit!)
-        const currentOverIdx = (inn.legalBalls > 0 && inn.legalBalls % 6 === 0) ? (inn.legalBalls / 6 - 1) : Math.floor(inn.legalBalls / 6);
+        const currentOverIdx = (typeof inn.currentOverIdx === 'number') ? inn.currentOverIdx : ((inn.legalBalls > 0 && inn.legalBalls % 6 === 0 && inn.awaitingNextOver) ? (inn.legalBalls / 6 - 1) : Math.floor(inn.legalBalls / 6));
         const thisOverBalls = inn.balls
           .map((b, idx) => ({ b, idx }))
           .filter(x => x.b.over === currentOverIdx);
@@ -2241,6 +2642,14 @@
                   <thead><tr class="text-[10px] text-slate-400 uppercase"><th class="text-left pb-1">Bowler</th><th class="text-right pb-1">O</th><th class="text-right pb-1">R</th><th class="text-right pb-1">W</th><th class="text-right pb-1">Econ</th></tr></thead>
                   <tbody>${bowlRows}</tbody>
                 </table>
+                ${(() => {
+                  const ps = computePartnerships(ix).filter(p => p.runs > 0 || p.balls > 0);
+                  if (!ps.length) return '';
+                  return `<div class="pt-2 border-t border-slate-100">
+                    <div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">Partnerships</div>
+                    <div class="space-y-1">${ps.map(p => `<div class="flex items-center justify-between text-[11px]"><span class="text-slate-600"><b>${escapeHtml(p.label)}:</b> ${escapeHtml(p.names)}</span><span class="font-extrabold tabular-nums text-slate-900">${p.runs} (${p.balls})</span></div>`).join('')}</div>
+                  </div>`;
+                })()}
               </div>
             `;
           }).join('');
@@ -2272,8 +2681,16 @@
               </div>
               <div class="text-right shrink-0">
                 <div class="text-4xl sm:text-5xl font-black tabular-nums leading-none">${inn.runs}<span class="text-emerald-200 text-2xl">/${inn.wickets}</span></div>
-                <div class="text-xs font-bold text-emerald-100 tabular-nums mt-1">${formatOvers(inn.legalBalls)} / ${matchOvers}.0 ov</div>
+                <button type="button" id="btnEditLiveOvers" class="text-xs font-bold text-emerald-100 tabular-nums mt-1 underline decoration-dotted hover:text-white" title="Change match overs (weather override)">${formatOvers(inn.legalBalls)} / ${matchOvers}.0 ov${IS_VIEW_ONLY ? '' : ' ✏️'}</button>
               </div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-[11px] font-bold text-emerald-100 border-t border-white/15 pt-2">
+              ${(() => {
+                const ps = computePartnerships(inn);
+                const cur = ps[ps.length - 1];
+                return cur ? `<span>🤝 Partnership: <b class="text-white tabular-nums">${cur.runs} (${cur.balls})</b></span>` : '<span></span>';
+              })()}
+              <span class="text-amber-200 tabular-nums">Extras: ${inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb}</span>
             </div>
             ${chaseBar}
           </div>
@@ -2306,9 +2723,35 @@
           </div>
 
           <!-- This Over Strip -->
-          <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Ov ${currentOverIdx + 1}<span class="hidden sm:inline text-slate-300"> (tap)</span>:</span>
-            <div class="flex items-center gap-1.5">${ballPills}</div>
+          <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Ov ${currentOverIdx + 1}:</span>
+              <div class="flex items-center gap-1.5 flex-1">${ballPills}</div>
+              <button type="button" id="btnToggleAllOvers" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 shrink-0">${state.showAllOvers ? 'Hide' : 'All Ov'}</button>
+            </div>
+            ${state.showAllOvers ? (() => {
+              const grouped = {};
+              inn.balls.forEach((b, idx) => {
+                if (!grouped[b.over]) grouped[b.over] = [];
+                grouped[b.over].push({ b, idx });
+              });
+              const ovKeys = Object.keys(grouped).map(Number).sort((a, b) => b - a);
+              return ovKeys.length ? `<div class="space-y-1.5 pt-2 border-t border-slate-100">${ovKeys.map(ov => {
+                const items = grouped[ov];
+                const ovR = items.reduce((s, x) => s + (x.b.totalRuns || 0), 0);
+                const ovBw = items[0]?.b?.bowler || '';
+                const pills = items.map(({ b, idx }) => {
+                  let cls = 'bg-slate-200 text-slate-800';
+                  if (b.kind === 'wicket') cls = 'bg-red-600 text-white';
+                  else if (b.kind === 'four') cls = 'bg-blue-600 text-white';
+                  else if (b.kind === 'six') cls = 'bg-amber-500 text-white';
+                  else if (b.kind === 'extra') cls = 'bg-purple-600 text-white';
+                  else if (b.kind === 'run') cls = 'bg-emerald-600 text-white';
+                  return `<button type="button" data-edit-ball="${idx}" class="min-w-[26px] h-6 px-1.5 rounded-full text-[10px] font-extrabold ${cls}">${escapeHtml(b.label)}</button>`;
+                }).join('');
+                return `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar"><span class="text-[10px] font-bold text-slate-500 shrink-0 w-16">Ov ${ov+1} (${ovR}r)</span><div class="flex items-center gap-1">${pills}</div><span class="text-[10px] text-slate-400 shrink-0 ml-auto">${escapeHtml(ovBw)}</span></div>`;
+              }).join('')}</div>` : '<div class="text-[11px] text-slate-400 pt-1">No previous overs yet.</div>';
+            })() : ''}
           </div>
 
           ${(inn.isFreeHit && state.settings.freeHitOnNoBall !== false && m.status !== 'completed' && !inn.isCompleted) ? `
@@ -2324,8 +2767,13 @@
             </div>
           ` : ''}
 
+          ${(inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? `
+            <button type="button" id="btnInlineStartNextOver" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md">
+              Start Over ${Math.floor(inn.legalBalls / 6) + 1} (Select Bowler) &rarr;
+            </button>
+          ` : ''}
           <!-- Scoring Keypad -->
-          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
+          <div class="${IS_VIEW_ONLY ? 'hidden' : ''} bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
             ${m.status === 'completed' ? `
               <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
                 <div class="text-sm font-black text-emerald-800">${escapeHtml(m.resultText)}</div>
@@ -2365,7 +2813,7 @@
 
       function renderTableTab() {
         const rows = calculateStandings();
-        const { topBatsmen, topBowlers } = calculateLeaderboards();
+        const { topBatsmen, topBowlers, topMvp } = calculateLeaderboards();
 
         const tableRows = rows.map((r, i) => {
           const isTop2 = i < 2;
@@ -2448,19 +2896,42 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-2xl p-3.5 border border-amber-200 shadow-sm">
               <div class="flex items-center justify-between mb-1.5">
-                <h3 class="text-xs font-black text-amber-700 uppercase">Orange Cap • Top Runs</h3>
+                <h3 class="text-xs font-black text-amber-800 uppercase">🧢 Orange Cap • Top Runs</h3>
               </div>
               ${batList}
             </div>
-            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+            <div class="bg-gradient-to-br from-purple-50 to-fuchsia-50/60 rounded-2xl p-3.5 border border-purple-200 shadow-sm">
               <div class="flex items-center justify-between mb-1.5">
-                <h3 class="text-xs font-black text-purple-700 uppercase">Purple Cap • Top Wickets</h3>
+                <h3 class="text-xs font-black text-purple-800 uppercase">🧢 Purple Cap • Top Wickets</h3>
               </div>
               ${bowlList}
             </div>
           </div>
+
+          <div class="bg-gradient-to-br from-emerald-50 to-amber-50 rounded-2xl p-3.5 border border-emerald-200 shadow-sm">
+            <div class="flex items-center justify-between mb-1.5">
+              <h3 class="text-xs font-black text-emerald-900 uppercase">🏆 Tournament MVP • Best Player</h3>
+              <span class="text-[10px] font-bold text-emerald-700">Bat + Bowl + MOTM</span>
+            </div>
+            ${topMvp.length ? topMvp.map((p, i) => `
+              <div class="flex items-center justify-between py-2 border-t border-emerald-200/50 first:border-t-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[11px] font-black text-emerald-700 w-4">${i+1}.</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[10px] text-slate-600">${escapeHtml(getTeam(p.teamId).short)} • ${p.runs}r • ${p.wickets}w${p.maidens>0?` • ${p.maidens}M`:''}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-black tabular-nums">${p.pts} pts</span>
+              </div>
+            `).join('') : '<div class="text-xs text-slate-500 py-2">Score a live match to calculate MVP points.</div>'}
+          </div>
+
+          <button type="button" id="btnShareLiveSpectator" class="w-full py-3 rounded-2xl pitch-gradient text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2">
+            📡 Share Live View-Only Link (WhatsApp)
+          </button>
         `;
       }
 
@@ -2572,6 +3043,34 @@
             saveState();
             render();
           });
+          const btnAddMatch = document.getElementById('btnAddNewMatch');
+          if (btnAddMatch) {
+            btnAddMatch.addEventListener('click', () => {
+              const nextNum = state.matches.length + 1;
+              const nm = {
+                id: 'm' + Date.now(),
+                number: nextNum,
+                stage: 'League',
+                round: Math.ceil(nextNum / 2),
+                teamAId: state.teams[0].id,
+                teamBId: state.teams[1].id,
+                status: 'upcoming',
+                tossWinnerId: null,
+                tossDecision: null,
+                currentInningsIndex: 0,
+                innings: [],
+                resultText: '',
+                winnerId: null,
+                isTie: false,
+                manualSummary: null,
+                historySnapshots: []
+              };
+              state.matches.push(nm);
+              saveState();
+              render();
+              openStartMatchChoiceModal(nm.id);
+            });
+          }
           const btnCopySched = document.getElementById('btnCopySchedule');
           if (btnCopySched) {
             btnCopySched.addEventListener('click', () => {
@@ -2621,6 +3120,11 @@
         }
 
         if (state.activeTab === 'scorer') {
+          const btnInlineNextOv = document.getElementById('btnInlineStartNextOver');
+          if (btnInlineNextOv) btnInlineNextOv.addEventListener('click', () => {
+            const m = getMatchById(state.activeMatchId);
+            if (m) openNewBowlerModal(m, true);
+          });
           const btnExitTest = document.getElementById('btnExitTest');
           if (btnExitTest) btnExitTest.addEventListener('click', () => {
             state.activeTab = 'fixtures';
@@ -2666,6 +3170,39 @@
               openMatchSummaryModal(m);
             }
           });
+          const btnAllOv = document.getElementById('btnToggleAllOvers');
+          if (btnAllOv) btnAllOv.addEventListener('click', () => {
+            state.showAllOvers = !state.showAllOvers;
+            saveState(); render();
+          });
+          const btnLiveOv = document.getElementById('btnEditLiveOvers');
+          if (btnLiveOv && !IS_VIEW_ONLY) btnLiveOv.addEventListener('click', () => {
+            const m = getMatchById(state.activeMatchId);
+            if (!m) return;
+            const curOv = getMatchOvers(m);
+            openModal(`
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-extrabold text-slate-900">Change Match Overs</h3>
+                <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">Weather/rain change hole match-er total over ekhon-i update korte paro.</p>
+              <div class="grid grid-cols-4 gap-2 mb-3">
+                ${[5,6,8,10].map(ov => `<button type="button" data-quick-ov="${ov}" class="py-2 rounded-xl border text-xs font-extrabold ${curOv===ov?'bg-emerald-600 text-white border-emerald-600':'bg-slate-50 text-slate-700 border-slate-200'}">${ov} Ov</button>`).join('')}
+              </div>
+              <input id="liveOvInp" type="number" min="1" max="50" value="${curOv}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-3" />
+              <button type="button" id="btnSaveLiveOv" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Update Overs</button>
+            `);
+            document.querySelectorAll('[data-quick-ov]').forEach(b => b.addEventListener('click', () => {
+              document.getElementById('liveOvInp').value = b.getAttribute('data-quick-ov');
+            }));
+            document.getElementById('btnSaveLiveOv').addEventListener('click', () => {
+              m.customOvers = Math.max(1, Math.min(50, parseInt(document.getElementById('liveOvInp').value, 10) || curOv));
+              const inn = getCurrentInnings(m);
+              if (inn) recomputeInningsFromBalls(m, inn);
+              saveState(); closeModal(); render();
+              showToast(`Match overs updated to ${m.customOvers}!`);
+            });
+          });
           const bt = document.getElementById('btnToggleCard');
           if (bt) bt.addEventListener('click', () => {
             state.showFullScorecard = !state.showFullScorecard;
@@ -2710,6 +3247,15 @@
         }
 
         if (state.activeTab === 'table') {
+          const bsl = document.getElementById('btnShareLiveSpectator');
+          if (bsl) {
+            bsl.addEventListener('click', () => {
+              const base = window.location.href.split('?')[0];
+              const fb = (state.settings && state.settings.firebaseUrl) ? state.settings.firebaseUrl.trim().replace(/\/$/, '') : '';
+              const link = fb ? `${base}?view=live&db=${encodeURIComponent(fb)}` : `${base}?view=live`;
+              copyText(link, fb ? 'Live View-Only Link copied!' : 'Link copied! Add Firebase URL in Settings for real-time sync.');
+            });
+          }
           const bct = document.getElementById('btnCopyTable');
           if (bct) {
             bct.addEventListener('click', () => {
@@ -2785,7 +3331,34 @@
       });
       document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
 
-      // Initial render
+      document.getElementById('btnInstallApp').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+        } else {
+          openModal(`
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-base font-extrabold text-slate-900">Install DHENGA LIONS App</h3>
+              <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 mb-3">Home screen-e app icon add korte:</p>
+            <ol class="text-xs text-slate-700 space-y-2 list-decimal pl-4 mb-4">
+              <li><b>Android (Chrome):</b> Upore <b>⋮</b> menu-te tap kore <b>Install app</b> ba <b>Add to Home screen</b> select koro.</li>
+              <li><b>iPhone (Safari):</b> Share icon-e tap kore <b>Add to Home Screen</b> dao.</li>
+            </ol>
+            <button type="button" onclick="window._closeModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Got it!</button>
+          `);
+        }
+      });
+
+      // Initial render + View-Only polling + WakeLock
+      if (IS_VIEW_ONLY) {
+        pullStateFromFirebase();
+        setInterval(pullStateFromFirebase, 5000);
+      } else if (state.settings && state.settings.wakeLock) {
+        document.addEventListener('click', () => applyWakeLock(true), { once: true });
+      }
       render();
     })();
   </script>
