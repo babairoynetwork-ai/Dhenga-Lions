@@ -707,6 +707,214 @@
         showToast('Last ball undone');
       }
 
+      function recomputeInningsFromBalls(m, inn) {
+        const freeHitEnabled = state.settings.freeHitOnNoBall !== false;
+        const maxLegalBalls = getMatchOvers(m) * 6;
+        const prevBatKeys = Object.keys(inn.battingStats || {});
+        const prevBowKeys = Object.keys(inn.bowlingStats || {});
+
+        inn.runs = 0;
+        inn.wickets = 0;
+        inn.legalBalls = 0;
+        inn.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
+        inn.battingStats = {};
+        inn.bowlingStats = {};
+        inn.isFreeHit = false;
+        inn.isAllOut = false;
+        inn.isCompleted = false;
+
+        // Ensure active players exist even if balls list becomes empty
+        ensureBatter(inn, inn.striker);
+        ensureBatter(inn, inn.nonStriker);
+        ensureBowler(inn, inn.bowler);
+
+        (inn.balls || []).forEach(b => {
+          const extraType = b.extraType || null;
+          const isWide = extraType === 'wd';
+          const isNoBall = extraType === 'nb';
+          const isBye = extraType === 'b';
+          const isLegBye = extraType === 'lb';
+          const isLegal = !isWide && !isNoBall;
+
+          const batRuns = typeof b.runsOffBat === 'number' ? b.runsOffBat : (isLegal ? (b.totalRuns || 0) : 0);
+          const extraRuns = typeof b.extraRuns === 'number' ? b.extraRuns : (isLegal ? 0 : (b.totalRuns || 0));
+          const total = batRuns + extraRuns;
+
+          b.isLegal = isLegal;
+          b.totalRuns = total;
+          b.freeHit = !!inn.isFreeHit;
+
+          const stBat = ensureBatter(inn, b.batter || inn.striker);
+          const stBow = ensureBowler(inn, b.bowler || inn.bowler);
+
+          inn.runs += total;
+          if (!isWide) stBat.balls += 1;
+          if (!isWide && !isBye && !isLegBye) {
+            stBat.runs += batRuns;
+            if (batRuns === 4) stBat.fours += 1;
+            if (batRuns === 6) stBat.sixes += 1;
+          }
+
+          if (isWide) {
+            inn.extras.wd += extraRuns;
+            stBow.wides += 1;
+            stBow.runs += total;
+            b.label = extraRuns > state.settings.wideRuns ? `Wd+${extraRuns - state.settings.wideRuns}` : 'Wd';
+            b.kind = 'extra';
+          } else if (isNoBall) {
+            inn.extras.nb += extraRuns;
+            stBow.noBalls += 1;
+            stBow.runs += total;
+            b.label = batRuns > 0 ? `Nb+${batRuns}` : 'Nb';
+            b.kind = 'extra';
+          } else if (isBye) {
+            inn.extras.b += extraRuns;
+            b.label = `${extraRuns}B`;
+            b.kind = 'extra';
+          } else if (isLegBye) {
+            inn.extras.lb += extraRuns;
+            b.label = `${extraRuns}Lb`;
+            b.kind = 'extra';
+          } else {
+            stBow.runs += batRuns;
+            if (b.wicket) {
+              b.label = batRuns > 0 ? `W+${batRuns}` : 'W';
+              b.kind = 'wicket';
+            } else if (batRuns === 4) {
+              b.label = '4'; b.kind = 'four';
+            } else if (batRuns === 6) {
+              b.label = '6'; b.kind = 'six';
+            } else if (batRuns === 0) {
+              b.label = '0'; b.kind = 'dot';
+            } else {
+              b.label = String(batRuns); b.kind = 'run';
+            }
+          }
+
+          if (isLegal) {
+            inn.legalBalls += 1;
+            stBow.legalBalls += 1;
+          }
+
+          if (b.wicket) {
+            inn.wickets += 1;
+            const wt = b.wicketType || 'Caught';
+            const outP = b.outPlayer || b.batter || inn.striker;
+            const outSt = ensureBatter(inn, outP);
+            outSt.out = true;
+            outSt.outText = wt;
+            if (wt !== 'Run Out') stBow.wickets += 1;
+          }
+
+          b.over = isLegal ? Math.floor((inn.legalBalls - 1) / 6) : Math.floor(inn.legalBalls / 6);
+          b.ball = isLegal ? ((inn.legalBalls - 1) % 6) + 1 : (inn.legalBalls % 6);
+
+          if (isNoBall && freeHitEnabled) inn.isFreeHit = true;
+          else if (isWide && inn.isFreeHit && freeHitEnabled) inn.isFreeHit = true;
+          else if (isLegal) inn.isFreeHit = false;
+        });
+
+        // Clean zero-activity bowlers except current
+        Object.keys(inn.bowlingStats).forEach(k => {
+          const st = inn.bowlingStats[k];
+          if (k !== inn.bowler && st.legalBalls === 0 && st.runs === 0 && st.wickets === 0 && st.wides === 0 && st.noBalls === 0) {
+            delete inn.bowlingStats[k];
+          }
+        });
+
+        if (inn.wickets >= state.settings.maxWickets) {
+          inn.isAllOut = true;
+          inn.isCompleted = true;
+        } else if (inn.legalBalls >= maxLegalBalls) {
+          inn.isCompleted = true;
+        } else if (m.currentInningsIndex === 1 && m.innings[0] && inn.runs > m.innings[0].runs) {
+          inn.isCompleted = true;
+        }
+        if (!inn.isCompleted && m.status === 'completed') {
+          m.status = 'live';
+          m.winnerId = null;
+          m.isTie = false;
+          m.resultText = '';
+        }
+      }
+
+      function openEditBallModal(ballIdx) {
+        const m = getMatchById(state.activeMatchId);
+        const inn = getCurrentInnings(m);
+        if (!m || !inn || !inn.balls || !inn.balls[ballIdx]) return;
+        const b = inn.balls[ballIdx];
+        const wdBase = state.settings.wideRuns;
+        const nbBase = state.settings.noBallRuns;
+
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-slate-900">Edit Ball (${escapeHtml(b.over + 1)}.${escapeHtml(b.ball || 0)})</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-3">
+            Currently: <b class="text-slate-900">${escapeHtml(b.label)}</b> • Batter: <b>${escapeHtml(b.batter)}</b> • Bowler: <b>${escapeHtml(b.bowler)}</b>
+          </div>
+          <p class="text-[11px] font-bold text-slate-500 uppercase mb-1.5">Change to Legal Runs</p>
+          <div class="grid grid-cols-6 gap-1.5 mb-3">
+            ${[0,1,2,3,4,6].map(r => `<button type="button" data-eb-run="${r}" class="py-2.5 rounded-xl border text-xs font-black ${r===4?'bg-blue-50 border-blue-200 text-blue-800':(r===6?'bg-amber-50 border-amber-200 text-amber-800':'bg-slate-100 border-slate-200 text-slate-800')}">${r}</button>`).join('')}
+          </div>
+          <p class="text-[11px] font-bold text-slate-500 uppercase mb-1.5">Change to Extra (Wide / No Ball / Bye)</p>
+          <div class="grid grid-cols-4 gap-1.5 mb-4">
+            <button type="button" data-eb-ex="wd:0" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">WD</button>
+            <button type="button" data-eb-ex="wd:1" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">WD+1</button>
+            <button type="button" data-eb-ex="nb:0" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">NB</button>
+            <button type="button" data-eb-ex="nb:1" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">NB+1</button>
+            <button type="button" data-eb-ex="nb:4" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">NB+4</button>
+            <button type="button" data-eb-ex="nb:6" class="py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold">NB+6</button>
+            <button type="button" data-eb-ex="b:1" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-extrabold">1B</button>
+            <button type="button" data-eb-ex="lb:1" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-extrabold">1Lb</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="btnDeleteBall" class="flex-1 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Delete Ball</button>
+            <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          </div>
+        `);
+
+        function applyAndClose(msg) {
+          recomputeInningsFromBalls(m, inn);
+          saveState();
+          closeModal();
+          render();
+          showToast(msg);
+        }
+
+        document.querySelectorAll('[data-eb-run]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = parseInt(btn.getAttribute('data-eb-run'), 10);
+            b.extraType = null;
+            b.runsOffBat = r;
+            b.extraRuns = 0;
+            b.wicket = false;
+            b.wicketType = null;
+            b.outPlayer = null;
+            applyAndClose(`Ball changed to ${r} run(s)!`);
+          });
+        });
+        document.querySelectorAll('[data-eb-ex]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [t, valStr] = btn.getAttribute('data-eb-ex').split(':');
+            const v = parseInt(valStr, 10);
+            b.extraType = t;
+            b.wicket = false;
+            b.wicketType = null;
+            b.outPlayer = null;
+            if (t === 'wd') { b.runsOffBat = 0; b.extraRuns = wdBase + v; }
+            else if (t === 'nb') { b.runsOffBat = v; b.extraRuns = nbBase; }
+            else { b.runsOffBat = 0; b.extraRuns = v; }
+            applyAndClose(`Ball changed to ${t.toUpperCase()}!`);
+          });
+        });
+        document.getElementById('btnDeleteBall').addEventListener('click', () => {
+          inn.balls.splice(ballIdx, 1);
+          applyAndClose('Ball deleted — stats recalculated!');
+        });
+      }
+
       function getCurrentInnings(m) {
         if (!m || !m.innings || m.innings.length === 0) return null;
         return m.innings[m.currentInningsIndex] || m.innings[0];
@@ -820,9 +1028,13 @@
           isLegal,
           freeHit: wasFreeHit,
           totalRuns: totalBallRuns,
+          runsOffBat: batRuns,
+          extraType: opts.extraType || null,
+          extraRuns: extraRuns,
           batter: inn.striker,
           bowler: inn.bowler,
           wicket: !!opts.isWicket,
+          wicketType: opts.isWicket ? (opts.wicketType || 'Caught') : null,
           outPlayer
         });
 
@@ -1101,7 +1313,10 @@
               <button type="button" id="btnSaveBowler" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Set Bowler</button>
             </div>
           ` : `
-            <button type="button" id="btnSaveBowler" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Start Next Over</button>
+            <div class="space-y-2">
+              <button type="button" id="btnSaveBowler" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Start Next Over</button>
+              <button type="button" id="btnUndoFromOverModal" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">↩ Undo Last Ball (Fix Error / Wide / No Ball)</button>
+            </div>
           `}
         `);
 
@@ -1110,6 +1325,13 @@
             document.getElementById('newBowlerInp').value = btn.getAttribute('data-pick-bowler');
           });
         });
+        const btnUndoOver = document.getElementById('btnUndoFromOverModal');
+        if (btnUndoOver) {
+          btnUndoOver.addEventListener('click', () => {
+            closeModal();
+            undoLastBall();
+          });
+        }
         const btnRename = document.getElementById('btnRenameBowler');
         if (btnRename) {
           btnRename.addEventListener('click', () => {
@@ -1962,10 +2184,12 @@
         const nonStrikerSt = ensureBatter(inn, inn.nonStriker);
         const bowlerSt = ensureBowler(inn, inn.bowler);
 
-        // Current over balls
+        // Current over balls (each pill tappable to edit!)
         const currentOverIdx = (inn.legalBalls > 0 && inn.legalBalls % 6 === 0) ? (inn.legalBalls / 6 - 1) : Math.floor(inn.legalBalls / 6);
-        const thisOverBalls = inn.balls.filter(b => b.over === currentOverIdx);
-        const ballPills = thisOverBalls.map(b => {
+        const thisOverBalls = inn.balls
+          .map((b, idx) => ({ b, idx }))
+          .filter(x => x.b.over === currentOverIdx);
+        const ballPills = thisOverBalls.map(({ b, idx }) => {
           let cls = 'bg-slate-200 text-slate-800';
           if (b.kind === 'wicket') cls = 'bg-red-600 text-white';
           else if (b.kind === 'four') cls = 'bg-blue-600 text-white';
@@ -1973,7 +2197,7 @@
           else if (b.kind === 'extra') cls = 'bg-purple-600 text-white';
           else if (b.kind === 'run') cls = 'bg-emerald-600 text-white';
           const fhRing = b.freeHit ? 'ring-2 ring-amber-400 ring-offset-1' : '';
-          return `<span title="${b.freeHit ? 'Free Hit Ball' : ''}" class="min-w-[30px] h-7 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ${cls} ${fhRing}">${escapeHtml(b.label)}${b.freeHit ? '★' : ''}</span>`;
+          return `<button type="button" data-edit-ball="${idx}" title="Tap to edit ball${b.freeHit ? ' (Free Hit)' : ''}" class="min-w-[32px] h-7 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 active:scale-95 transition ${cls} ${fhRing}">${escapeHtml(b.label)}${b.freeHit ? '★' : ''}</button>`;
         }).join('') || `<span class="text-xs text-slate-400 italic">Waiting for first ball...</span>`;
 
         const disabledAttr = (m.status === 'completed' || inn.isCompleted) ? 'disabled opacity-45 pointer-events-none' : '';
@@ -2083,7 +2307,7 @@
 
           <!-- This Over Strip -->
           <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Ov ${currentOverIdx + 1}:</span>
+            <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Ov ${currentOverIdx + 1}<span class="hidden sm:inline text-slate-300"> (tap)</span>:</span>
             <div class="flex items-center gap-1.5">${ballPills}</div>
           </div>
 
@@ -2467,6 +2691,11 @@
             const m = getMatchById(state.activeMatchId);
             const inn = getCurrentInnings(m);
             if (inn) openEditTeamModal(inn.bowlingTeamId);
+          });
+          document.querySelectorAll('[data-edit-ball]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              openEditBallModal(parseInt(btn.getAttribute('data-edit-ball'), 10));
+            });
           });
           document.querySelectorAll('[data-sc-rename]').forEach(btn => {
             btn.addEventListener('click', () => {
