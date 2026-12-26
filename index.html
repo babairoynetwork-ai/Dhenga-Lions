@@ -138,6 +138,7 @@
       'use strict';
 
       const STORAGE_KEY = 'cricket_cup_8over_5teams_v1';
+      const DEFAULT_FIREBASE_URL = 'https://dhenga-lions-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
 
       // --- Default Initial State ---
       function createDefaultTeams() {
@@ -243,7 +244,7 @@
             wideRuns: 1,
             noBallRuns: 1,
             freeHitOnNoBall: true,
-            firebaseUrl: '',
+            firebaseUrl: DEFAULT_FIREBASE_URL,
             adminPin: '',
             wakeLock: false
           },
@@ -276,12 +277,13 @@
       let syncTimer = null;
 
       let state = loadState();
-      if (URL_DB && state.settings) {
-        state.settings.firebaseUrl = URL_DB;
+      if (state.settings) {
+        if (URL_DB) state.settings.firebaseUrl = URL_DB;
+        else if (!state.settings.firebaseUrl) state.settings.firebaseUrl = DEFAULT_FIREBASE_URL;
       }
 
       function getFirebaseEndpoint() {
-        const raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || '').trim().replace(/\/$/, '');
+        const raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || DEFAULT_FIREBASE_URL || '').trim().replace(/\/$/, '');
         if (!raw || !raw.startsWith('https://')) return '';
         return `${raw}/dhenga_lions_cup.json`;
       }
