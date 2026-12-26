@@ -1807,9 +1807,12 @@
             })() : (m.motmName ? `<div class="mt-2 inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">🏅 MOTM: ${escapeHtml(m.motmName)}</div>` : '')}
           </div>
           <pre id="summarySharePre" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-mono mb-4">${escapeHtml(shareText)}</pre>
-          <div class="flex gap-2">
-            <button type="button" id="btnCopySummary" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Copy for WhatsApp</button>
-            <button type="button" id="btnGoPoints" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Points Table</button>
+          <div class="space-y-2">
+            <button type="button" id="btnSummaryPng" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-xs font-black">🏆 Winner Card (PNG Download)</button>
+            <div class="flex gap-2">
+              <button type="button" id="btnCopySummary" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Copy Text</button>
+              <button type="button" id="btnGoPoints" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Points Table</button>
+            </div>
           </div>
         `);
         const motmSel = document.getElementById('motmSelect');
@@ -1824,6 +1827,7 @@
             render();
           });
         }
+        document.getElementById('btnSummaryPng').addEventListener('click', () => openWinnerPngModal(m));
         document.getElementById('btnCopySummary').addEventListener('click', () => copyText(buildMatchShareText(m), 'Match result copied!'));
         document.getElementById('btnGoPoints').addEventListener('click', () => {
           closeModal();
@@ -2387,6 +2391,185 @@
         renderTeamModal();
       }
 
+      function computeFallOfWickets(inn) {
+        if (!inn || !Array.isArray(inn.balls)) return [];
+        const fow = [];
+        let runTotal = 0;
+        let wktCount = 0;
+        let legalCount = 0;
+        inn.balls.forEach(b => {
+          runTotal += (b.totalRuns || 0);
+          if (b.isLegal) legalCount += 1;
+          if (b.wicket) {
+            wktCount += 1;
+            const outName = b.outPlayer || b.batter || 'Batter';
+            fow.push({ score: runTotal, wkt: wktCount, name: outName, ov: formatOvers(legalCount) });
+          }
+        });
+        return fow;
+      }
+
+      function openRetiredHurtModal(role) {
+        const m = getMatchById(state.activeMatchId);
+        const inn = getCurrentInnings(m);
+        if (!m || !inn || IS_VIEW_ONLY) return;
+        const current = role === 'striker' ? inn.striker : inn.nonStriker;
+        const batTeam = getTeam(inn.battingTeamId);
+        const pool = (batTeam.players || []).filter(p => p !== inn.striker && p !== inn.nonStriker);
+        const opts = pool.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-amber-800">🩹 Retired Hurt / Batter Change</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <p class="text-xs text-slate-600 mb-3"><b>${escapeHtml(current)}</b> আহত হয়ে মাঠ ছাড়ছে — উইকেট যোগ হবে না। নতুন ব্যাটার বেছে নাও:</p>
+          ${pool.length ? `<select id="rhPickSel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white mb-2"><option value="">-- স্কোয়াড থেকে বেছে নাও --</option>${opts}</select>` : ''}
+          <input id="rhNextInp" type="text" placeholder="অথবা নতুন ব্যাটারের নাম লিখো..." value="${escapeHtml(pool[0] || '')}" class="w-full border border-amber-300 rounded-xl px-3 py-2.5 text-sm font-bold mb-3" />
+          <div class="flex gap-2">
+            <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+            <button type="button" id="btnConfirmRh" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">Confirm Swap</button>
+          </div>
+        `);
+        const sel = document.getElementById('rhPickSel');
+        if (sel) sel.addEventListener('change', () => { if (sel.value) document.getElementById('rhNextInp').value = sel.value; });
+        document.getElementById('btnConfirmRh').addEventListener('click', () => {
+          const nextName = document.getElementById('rhNextInp').value.trim();
+          if (!nextName || nextName === current) { closeModal(); return; }
+          pushUndoSnapshot(m);
+          const curSt = ensureBatter(inn, current);
+          if (!curSt.out) curSt.outText = 'retired hurt';
+          addPlayerToTeam(inn.battingTeamId, nextName);
+          if (role === 'striker') inn.striker = nextName;
+          else inn.nonStriker = nextName;
+          ensureBatter(inn, nextName);
+          saveState();
+          closeModal();
+          render();
+          showToast(`${current} (Retired Hurt) → ${nextName}`);
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r, fill) {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+        else ctx.rect(x, y, w, h);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      function openWinnerPngModal(m) {
+        if (!m) return;
+        const tA = getTeam(m.teamAId);
+        const tB = getTeam(m.teamBId);
+        let scA = '-', ovA = '', scB = '-', ovB = '';
+        if (m.innings && m.innings.length >= 1) {
+          const iA = m.innings.find(i => i.battingTeamId === tA.id);
+          const iB = m.innings.find(i => i.battingTeamId === tB.id);
+          if (iA) { scA = `${iA.runs}/${iA.wickets}`; ovA = `(${formatOvers(iA.legalBalls)} ov)`; }
+          if (iB) { scB = `${iB.runs}/${iB.wickets}`; ovB = `(${formatOvers(iB.legalBalls)} ov)`; }
+        } else if (m.manualSummary) {
+          scA = `${m.manualSummary.runsA}/${m.manualSummary.wktsA}`; ovA = `(${formatOvers(m.manualSummary.ballsA)} ov)`;
+          scB = `${m.manualSummary.runsB}/${m.manualSummary.wktsB}`; ovB = `(${formatOvers(m.manualSummary.ballsB)} ov)`;
+        }
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-black text-slate-900">🏆 Match Winner Card (PNG)</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+          </div>
+          <canvas id="dlPngCanvas" width="720" height="720" class="w-full rounded-xl border border-slate-200 shadow-sm mb-3"></canvas>
+          <div class="flex gap-2">
+            <a id="dlPngLink" download="dhenga-lions-match-${escapeHtml(m.number)}.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download PNG</a>
+            <button type="button" onclick="window._closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+          </div>
+        `);
+        const c = document.getElementById('dlPngCanvas');
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 720, 720);
+        g.addColorStop(0, '#022c22'); g.addColorStop(0.55, '#047857'); g.addColorStop(1, '#065f46');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 720);
+        ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 6; ctx.strokeRect(24, 24, 672, 672);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a'; ctx.font = '900 28px Inter, sans-serif';
+        ctx.fillText((state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 30), 360, 88);
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '700 20px Inter, sans-serif';
+        ctx.fillText(m.stage === 'Final' ? 'GRAND FINAL • RESULT' : `MATCH #${m.number} • OFFICIAL RESULT`, 360, 122);
+        drawRoundedRect(ctx, 56, 175, 275, 165, 22, 'rgba(255,255,255,0.12)');
+        drawRoundedRect(ctx, 389, 175, 275, 165, 22, 'rgba(255,255,255,0.10)');
+        ctx.fillStyle = '#ffffff'; ctx.font = '800 22px Inter, sans-serif';
+        ctx.fillText(tA.name.toUpperCase().slice(0, 16), 193, 224);
+        ctx.font = '900 50px Inter, sans-serif'; ctx.fillText(scA, 193, 282);
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(ovA, 193, 315);
+        ctx.fillStyle = '#f1f5f9'; ctx.font = '800 22px Inter, sans-serif';
+        ctx.fillText(tB.name.toUpperCase().slice(0, 16), 526, 224);
+        ctx.font = '900 50px Inter, sans-serif'; ctx.fillText(scB, 526, 282);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(ovB, 526, 315);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '900 24px Inter, sans-serif'; ctx.fillText('VS', 360, 268);
+        drawRoundedRect(ctx, 64, 390, 592, 92, 20, '#fbbf24');
+        ctx.fillStyle = '#451a03'; ctx.font = '900 25px Inter, sans-serif';
+        ctx.fillText((m.resultText || 'MATCH COMPLETED').toUpperCase().slice(0, 34), 360, 446);
+        if (m.motmName) {
+          drawRoundedRect(ctx, 130, 520, 460, 100, 18, 'rgba(0,0,0,0.28)');
+          ctx.fillStyle = '#fde68a'; ctx.font = '800 18px Inter, sans-serif';
+          ctx.fillText('MAN OF THE MATCH', 360, 558);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 28px Inter, sans-serif';
+          ctx.fillText(`${m.motmName.toUpperCase()} (${getTeam(m.motmTeamId).short})`, 360, 598);
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '600 16px Inter, sans-serif';
+        ctx.fillText('Scored Live with DHENGA LIONS App', 360, 668);
+        document.getElementById('dlPngLink').href = c.toDataURL('image/png');
+      }
+
+      function openPointsPngModal() {
+        const rows = calculateStandings('main');
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-black text-slate-900">📊 Points Table (PNG)</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+          </div>
+          <canvas id="dlPtsCanvas" width="720" height="720" class="w-full rounded-xl border border-slate-200 shadow-sm mb-3"></canvas>
+          <div class="flex gap-2">
+            <a id="dlPtsLink" download="dhenga-lions-points-table.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download PNG</a>
+            <button type="button" onclick="window._closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+          </div>
+        `);
+        const c = document.getElementById('dlPtsCanvas');
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 720, 720);
+        const g = ctx.createLinearGradient(0, 0, 720, 150);
+        g.addColorStop(0, '#064e3b'); g.addColorStop(1, '#047857');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 145);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a'; ctx.font = '900 28px Inter, sans-serif';
+        ctx.fillText((state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 30), 360, 62);
+        ctx.fillStyle = '#ffffff'; ctx.font = '800 22px Inter, sans-serif';
+        ctx.fillText('📊 OFFICIAL POINTS TABLE', 360, 108);
+        const headers = ['#', 'TEAM', 'M', 'W', 'L', 'PTS', 'NRR'];
+        const xs = [58, 108, 370, 425, 480, 545, 635];
+        ctx.fillStyle = '#94a3b8'; ctx.font = '800 18px Inter, sans-serif'; ctx.textAlign = 'left';
+        headers.forEach((h, i) => ctx.fillText(h, xs[i], 200));
+        rows.forEach((r, idx) => {
+          const y = 262 + idx * 72;
+          const top2 = idx < 2;
+          drawRoundedRect(ctx, 32, y - 38, 656, 58, 14, top2 ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.06)');
+          ctx.fillStyle = top2 ? '#34d399' : '#cbd5e1'; ctx.font = '900 22px Inter, sans-serif';
+          ctx.fillText(String(idx + 1), xs[0], y);
+          ctx.fillStyle = '#ffffff'; ctx.font = '800 21px Inter, sans-serif';
+          ctx.fillText(r.team.name.slice(0, 16), xs[1], y);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 20px Inter, sans-serif';
+          ctx.fillText(String(r.played), xs[2], y);
+          ctx.fillText(String(r.won), xs[3], y);
+          ctx.fillText(String(r.lost), xs[4], y);
+          ctx.fillStyle = '#fde68a'; ctx.font = '900 22px Inter, sans-serif';
+          ctx.fillText(String(r.pts), xs[5], y);
+          const nrrTxt = `${r.nrr >= 0 ? '+' : ''}${r.nrr.toFixed(3)}`;
+          ctx.fillStyle = r.nrr >= 0 ? '#34d399' : '#f87171'; ctx.font = '800 18px Inter, sans-serif';
+          ctx.fillText(nrrTxt, xs[6] - 20, y);
+        });
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.textAlign = 'center'; ctx.font = '600 16px Inter, sans-serif';
+        ctx.fillText('Top 2 Qualify for Grand Final • Live DHENGA LIONS App', 360, 672);
+        document.getElementById('dlPtsLink').href = c.toDataURL('image/png');
+      }
+
       window._closeModal = closeModal;
 
       // --- Render Functions ---
@@ -2465,7 +2648,7 @@
             <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold text-slate-500">Match #${m.number} • Round ${m.round}</span>
-                ${badge}
+                <div class="flex items-center gap-1.5">${badge}${IS_VIEW_ONLY ? '' : `<button type="button" data-del-match="${m.id}" title="Delete Match" class="px-1.5 py-0.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold">🗑️</button>`}</div>
               </div>
               <div class="space-y-1.5 mb-2.5">
                 <div class="flex items-center justify-between">
@@ -2545,8 +2728,9 @@
               <p class="text-xs text-slate-500">5 teams play each other once (10 matches • ${state.settings.oversPerInnings} ov)</p>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="btnAddNewMatch" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">+ Match</button>
-              <button type="button" id="btnCopySchedule" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
+              <button type="button" id="btnAddNewMatch" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">+ Match</button>
+              <button type="button" id="btnClearAllMatches" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold shadow-sm">Clear All</button>
+              <button type="button" id="btnCopySchedule" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
             </div>
           </div>
           <div class="bg-gradient-to-r from-indigo-50 to-sky-50 rounded-2xl p-3.5 border border-indigo-200 flex items-center justify-between gap-2 shadow-sm">
@@ -2566,7 +2750,7 @@
             </div>
           </div>
           ${finalHtml}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${matchCards}</div>
+          ${matchCards ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${matchCards}</div>` : `<div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center"><div class="text-sm font-black text-slate-700">No Matches Yet</div><p class="text-xs text-slate-500 mt-1">Tap <b>+ Match</b> above to create Match #1.</p></div>`}
         `;
       }
 
@@ -2678,6 +2862,14 @@
                   <tbody>${bowlRows}</tbody>
                 </table>
                 ${(() => {
+                  const fow = computeFallOfWickets(ix);
+                  if (!fow.length) return '';
+                  return `<div class="pt-2 border-t border-slate-100">
+                    <div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div>
+                    <div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div>
+                  </div>`;
+                })()}
+                ${(() => {
                   const ps = computePartnerships(ix).filter(p => p.runs > 0 || p.balls > 0);
                   if (!ps.length) return '';
                   return `<div class="pt-2 border-t border-slate-100">
@@ -2735,20 +2927,26 @@
           <!-- Active Batsmen & Bowler Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="grid grid-cols-1 divide-y divide-slate-100">
-              <button type="button" id="btnEditStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2.5 flex items-center justify-between ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-50'} text-left">
-                <div class="flex items-center gap-2 min-w-0">
+              <div class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
+                <button type="button" id="btnEditStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="flex items-center gap-2 min-w-0 text-left flex-1 ${IS_VIEW_ONLY ? 'cursor-default' : ''}">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span class="text-sm font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.striker)} *${roleBadgeHtml(batTeam, inn.striker)}</span>
+                  <span class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">${escapeHtml(inn.striker)} <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none" title="On Strike">🏏</span>${roleBadgeHtml(batTeam, inn.striker)}</span>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-bold tabular-nums text-slate-800">${strikerSt.runs} <span class="text-slate-400 font-semibold">(${strikerSt.balls})</span></span>
+                  ${(!IS_VIEW_ONLY && m.status !== 'completed' && !inn.isCompleted) ? `<button type="button" id="btnRhStriker" title="Retired Hurt" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold">🩹</button>` : ''}
                 </div>
-                <span class="text-xs font-bold tabular-nums text-slate-800 ml-2">${strikerSt.runs} <span class="text-slate-400 font-semibold">(${strikerSt.balls})</span> • SR ${calcStrikeRate(strikerSt.runs, strikerSt.balls)}</span>
-              </button>
-              <button type="button" id="btnEditNonStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2 flex items-center justify-between ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-50'} text-left">
-                <div class="flex items-center gap-2 min-w-0">
+              </div>
+              <div class="w-full px-3.5 py-2 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
+                <button type="button" id="btnEditNonStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="flex items-center gap-2 min-w-0 text-left flex-1 ${IS_VIEW_ONLY ? 'cursor-default' : ''}">
                   <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
                   <span class="text-sm font-semibold text-slate-700 truncate flex items-center">${escapeHtml(inn.nonStriker)}${roleBadgeHtml(batTeam, inn.nonStriker)}</span>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-semibold tabular-nums text-slate-600">${nonStrikerSt.runs} <span class="text-slate-400">(${nonStrikerSt.balls})</span></span>
+                  ${(!IS_VIEW_ONLY && m.status !== 'completed' && !inn.isCompleted) ? `<button type="button" id="btnRhNonStriker" title="Retired Hurt" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold">🩹</button>` : ''}
                 </div>
-                <span class="text-xs font-semibold tabular-nums text-slate-600 ml-2">${nonStrikerSt.runs} <span class="text-slate-400">(${nonStrikerSt.balls})</span> • SR ${calcStrikeRate(nonStrikerSt.runs, nonStrikerSt.balls)}</span>
-              </button>
+              </div>
               <button type="button" id="btnEditBowler" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-100'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Bowl</span>
@@ -2953,7 +3151,10 @@
               <h2 class="text-lg font-black text-slate-900">${pvMode==='test' ? '🧪 Test Match Stats' : 'Points Table'}</h2>
               <p class="text-xs text-slate-500">${pvMode==='test' ? 'Isolated Test Mode preview — Main league untouched' : 'Win = 2 pts • Tie = 1 pt • Top 2 qualify for Final'}</p>
             </div>
-            <button type="button" id="btnCopyTable" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnPointsPng" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">📸 PNG</button>
+              <button type="button" id="btnCopyTable" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
+            </div>
           </div>
 
           ${IS_VIEW_ONLY ? '' : `<div class="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
@@ -3155,6 +3356,47 @@
             saveState();
             render();
           });
+          document.querySelectorAll('[data-del-match]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-del-match');
+              const dm = getMatchById(id);
+              if (!dm) return;
+              openModal(`
+                <h3 class="text-base font-extrabold text-red-600 mb-2">Delete Match #${escapeHtml(dm.number)}?</h3>
+                <p class="text-xs text-slate-600 mb-4">${escapeHtml(getTeam(dm.teamAId).name)} vs ${escapeHtml(getTeam(dm.teamBId).name)} ম্যাচটি মুছে ফেলা হবে (Firebase-এও আপডেট হবে)।</p>
+                <div class="flex gap-2">
+                  <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+                  <button type="button" id="btnConfirmDelMatch" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Delete</button>
+                </div>
+              `);
+              document.getElementById('btnConfirmDelMatch').addEventListener('click', () => {
+                state.matches = state.matches.filter(x => x.id !== id);
+                if (state.activeMatchId === id) state.activeMatchId = null;
+                saveState(); closeModal(); render();
+                showToast('Match deleted!');
+              });
+            });
+          });
+          const btnClearAll = document.getElementById('btnClearAllMatches');
+          if (btnClearAll) {
+            btnClearAll.addEventListener('click', () => {
+              openModal(`
+                <h3 class="text-base font-extrabold text-red-600 mb-2">Clear All Matches?</h3>
+                <p class="text-xs text-slate-600 mb-4">সব ম্যাচ (Match #1–#${state.matches.length} ও Final) পুরোপুরি মুছে ফাঁকা হয়ে যাবে এবং Firebase-এও ক্লিয়ার হবে। টিমগুলো সেভ থাকবে।</p>
+                <div class="flex gap-2">
+                  <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+                  <button type="button" id="btnConfirmClearAll" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Yes, Clear All</button>
+                </div>
+              `);
+              document.getElementById('btnConfirmClearAll').addEventListener('click', () => {
+                state.matches = [];
+                state.finalMatch = null;
+                state.activeMatchId = null;
+                saveState(); closeModal(); render();
+                showToast('All matches cleared!');
+              });
+            });
+          }
           const btnAddMatch = document.getElementById('btnAddNewMatch');
           if (btnAddMatch) {
             btnAddMatch.addEventListener('click', () => {
@@ -3375,6 +3617,10 @@
             state.showFullScorecard = !state.showFullScorecard;
             saveState(); render();
           });
+          const btnRhS = document.getElementById('btnRhStriker');
+          if (btnRhS) btnRhS.addEventListener('click', () => openRetiredHurtModal('striker'));
+          const btnRhN = document.getElementById('btnRhNonStriker');
+          if (btnRhN) btnRhN.addEventListener('click', () => openRetiredHurtModal('nonStriker'));
           const btnGoPtsVO = document.getElementById('btnGoPointsVO');
           if (btnGoPtsVO) btnGoPtsVO.addEventListener('click', () => { state.activeTab = 'table'; render(); });
           if (!IS_VIEW_ONLY) {
@@ -3449,6 +3695,8 @@
               copyText(link, fb ? 'Live View-Only Link copied!' : 'Link copied! Add Firebase URL in Settings for real-time sync.');
             });
           }
+          const btnPtsPng = document.getElementById('btnPointsPng');
+          if (btnPtsPng) btnPtsPng.addEventListener('click', openPointsPngModal);
           const bct = document.getElementById('btnCopyTable');
           if (bct) {
             bct.addEventListener('click', () => {
