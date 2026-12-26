@@ -1548,14 +1548,20 @@
             <p class="text-xs text-slate-500 mt-1">This over: <b>${overRuns} run${overRuns===1?'':'s'}</b>${overWkts>0 ? ` • <b class="text-red-600">${overWkts} wicket${overWkts===1?'':'s'}</b>` : ''} • Strike swapped</p>
           </div>
           <div class="space-y-2">
-            <button type="button" id="btnProceedNextOver" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Start Over ${completedOverNum + 1} &rarr;</button>
+            <button type="button" id="btnProceedNextOver" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold btn-press">Complete This Over • OK</button>
             <button type="button" id="btnUndoFromOverModal" class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">↩ Undo Last Ball (Fix Error / Wide / No Ball)</button>
           </div>
         `);
 
         document.getElementById('btnProceedNextOver').addEventListener('click', () => {
           closeModal();
-          openNewBowlerModal(m, true);
+          inn.currentOverIdx = Math.floor(inn.legalBalls / 6);
+          inn.awaitingNextOver = true;
+          inn._draftSelBowler = '';
+          inn._draftEditBowler = '';
+          saveState();
+          render();
+          showToast(`Select Bowler for Over ${inn.currentOverIdx + 1}`);
         });
         document.getElementById('btnUndoFromOverModal').addEventListener('click', () => {
           closeModal();
@@ -2800,34 +2806,70 @@
             </div>
           ` : ''}
 
-          ${(!IS_VIEW_ONLY && inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? `
-            <button type="button" id="btnInlineStartNextOver" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md">
-              Start Over ${Math.floor(inn.legalBalls / 6) + 1} (Select Bowler) &rarr;
-            </button>
-          ` : ''}
+          ${(!IS_VIEW_ONLY && inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? (() => {
+            const nextOvNum = Math.floor(inn.legalBalls / 6) + 1;
+            const pool = Array.from(new Set([...(bowlTeam.players || []), ...Object.keys(inn.bowlingStats || {})]));
+            const selVal = inn._draftSelBowler || '';
+            const editVal = (typeof inn._draftEditBowler === 'string') ? inn._draftEditBowler : '';
+            const opts = [
+              `<option value="">-- ড্রপডাউন থেকে বোলার বেছে নাও --</option>`,
+              ...pool.map(name => `<option value="${escapeHtml(name)}" ${selVal === name ? 'selected' : ''}>${escapeHtml(name)}${name === inn.bowler ? ' (আগের ওভার)' : ''}</option>`)
+            ].join('');
+            return `
+              <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 shadow-md space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs font-black text-amber-950 uppercase">🎯 Select Bowler — Over ${nextOvNum}</div>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">REQUIRED</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-900 mb-1">১. প্লেয়ার সিলেক্ট করো (Dropdown)</label>
+                  <select id="inlineBowlerDropdown" class="w-full bg-white border-2 border-amber-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">${opts}</select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-900 mb-1">২. নাম ভুল হলে এখানেই মুছে এডিট করো (ঐচ্ছিক)</label>
+                  <div class="relative flex items-center">
+                    <input id="inlineBowlerEditInp" type="text" value="${escapeHtml(editVal)}" placeholder="সিলেক্ট করা নাম এখানে আসবে..." class="w-full bg-white border border-amber-300 rounded-xl pl-3 pr-10 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <button type="button" id="btnInlineClearBowler" title="Clear & Edit" class="absolute right-2 w-7 h-7 rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-600 text-xs font-black flex items-center justify-center">✕</button>
+                  </div>
+                  ${selVal && editVal.trim() && editVal.trim() !== selVal ? `<p class="text-[10px] font-bold text-emerald-800 mt-1">✏️ <b>${escapeHtml(selVal)}</b> বদলে <b>${escapeHtml(editVal.trim())}</b> হিসেবে আপডেট হবে।</p>` : ''}
+                </div>
+                <button type="button" id="btnInlineConfirmBowler" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-sm font-extrabold shadow-sm btn-press transition" ${!editVal.trim() ? 'disabled' : ''}>✅ Confirm Bowler & Unlock Keypad</button>
+              </div>
+            `;
+          })() : ''}
           <!-- Scoring Keypad -->
-          <div class="${IS_VIEW_ONLY ? 'hidden' : ''} bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
+          <div class="${IS_VIEW_ONLY ? 'hidden' : ''} relative bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
             ${m.status === 'completed' ? `
               <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
                 <div class="text-sm font-black text-emerald-800">${escapeHtml(m.resultText)}</div>
                 <button type="button" id="btnShareCompleted" class="mt-2 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Share Result</button>
               </div>
             ` : ''}
-            <div class="grid grid-cols-6 gap-2 ${disabledAttr}">
-              <button type="button" data-run="0" class="btn-press py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-base font-black">0</button>
-              <button type="button" data-run="1" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">1</button>
-              <button type="button" data-run="2" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">2</button>
-              <button type="button" data-run="3" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">3</button>
-              <button type="button" data-run="4" class="btn-press py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-base font-black shadow-sm">4</button>
-              <button type="button" data-run="6" class="btn-press py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-base font-black shadow-sm">6</button>
+            <div class="${(inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? 'opacity-30 pointer-events-none select-none grayscale' : ''} space-y-2.5 transition">
+              <div class="grid grid-cols-6 gap-2 ${disabledAttr}">
+                <button type="button" data-run="0" class="btn-press py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-base font-black">0</button>
+                <button type="button" data-run="1" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">1</button>
+                <button type="button" data-run="2" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">2</button>
+                <button type="button" data-run="3" class="btn-press py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-base font-black">3</button>
+                <button type="button" data-run="4" class="btn-press py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-base font-black shadow-sm">4</button>
+                <button type="button" data-run="6" class="btn-press py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-base font-black shadow-sm">6</button>
+              </div>
+              <div class="grid grid-cols-5 gap-2 ${disabledAttr}">
+                <button type="button" data-extra="wd" class="btn-press py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-extrabold">WD</button>
+                <button type="button" data-extra="nb" class="btn-press py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-extrabold">NB</button>
+                <button type="button" data-extra="b" class="btn-press py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">B</button>
+                <button type="button" data-extra="lb" class="btn-press py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">LB</button>
+                <button type="button" id="btnWicket" class="btn-press py-2.5 rounded-xl ${inn.isFreeHit && state.settings.freeHitOnNoBall !== false ? 'bg-amber-600 hover:bg-amber-700' : 'bg-red-600 hover:bg-red-700'} text-white text-xs font-black shadow-sm">${inn.isFreeHit && state.settings.freeHitOnNoBall !== false ? 'RO ONLY' : 'OUT'}</button>
+              </div>
             </div>
-            <div class="grid grid-cols-5 gap-2 ${disabledAttr}">
-              <button type="button" data-extra="wd" class="btn-press py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-extrabold">WD</button>
-              <button type="button" data-extra="nb" class="btn-press py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-extrabold">NB</button>
-              <button type="button" data-extra="b" class="btn-press py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">B</button>
-              <button type="button" data-extra="lb" class="btn-press py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">LB</button>
-              <button type="button" id="btnWicket" class="btn-press py-2.5 rounded-xl ${inn.isFreeHit && state.settings.freeHitOnNoBall !== false ? 'bg-amber-600 hover:bg-amber-700' : 'bg-red-600 hover:bg-red-700'} text-white text-xs font-black shadow-sm">${inn.isFreeHit && state.settings.freeHitOnNoBall !== false ? 'RO ONLY' : 'OUT'}</button>
-            </div>
+            ${(inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? `
+              <div class="pointer-events-none absolute top-0 left-0 right-0 bottom-12 flex items-center justify-center p-3">
+                <div class="bg-slate-900/90 text-white rounded-2xl px-4 py-2.5 text-center shadow-xl border border-amber-400/60">
+                  <div class="text-xs font-black text-amber-300">🔒 কীপ্যাড বন্ধ আছে</div>
+                  <div class="text-[11px] font-semibold mt-0.5">আগে উপরে <b>Over ${Math.floor(inn.legalBalls / 6) + 1}</b>-এর বোলার সিলেক্ট করো</div>
+                </div>
+              </div>
+            ` : ''}
             <div class="grid grid-cols-4 gap-2 pt-1 border-t border-slate-100">
               <button type="button" id="btnUndo" class="btn-press py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">↩ Undo</button>
               <button type="button" id="btnSwapStrike" class="btn-press py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold ${disabledAttr}">⇄ Swap</button>
@@ -3190,11 +3232,66 @@
         }
 
         if (state.activeTab === 'scorer') {
-          const btnInlineNextOv = document.getElementById('btnInlineStartNextOver');
-          if (btnInlineNextOv) btnInlineNextOv.addEventListener('click', () => {
-            const m = getMatchById(state.activeMatchId);
-            if (m) openNewBowlerModal(m, true);
-          });
+          const ddInline = document.getElementById('inlineBowlerDropdown');
+          const inpInline = document.getElementById('inlineBowlerEditInp');
+          const btnClrInline = document.getElementById('btnInlineClearBowler');
+          const btnCfmInline = document.getElementById('btnInlineConfirmBowler');
+          if (ddInline) {
+            ddInline.addEventListener('change', () => {
+              const m = getMatchById(state.activeMatchId);
+              const inn = getCurrentInnings(m);
+              if (!inn) return;
+              inn._draftSelBowler = ddInline.value;
+              inn._draftEditBowler = ddInline.value;
+              render();
+            });
+          }
+          if (inpInline) {
+            inpInline.addEventListener('input', () => {
+              const m = getMatchById(state.activeMatchId);
+              const inn = getCurrentInnings(m);
+              if (inn) inn._draftEditBowler = inpInline.value;
+              if (btnCfmInline) btnCfmInline.disabled = !inpInline.value.trim();
+            });
+          }
+          if (btnClrInline) {
+            btnClrInline.addEventListener('click', () => {
+              const m = getMatchById(state.activeMatchId);
+              const inn = getCurrentInnings(m);
+              if (!inn) return;
+              inn._draftEditBowler = '';
+              render();
+              const f = document.getElementById('inlineBowlerEditInp');
+              if (f) f.focus();
+            });
+          }
+          if (btnCfmInline) {
+            btnCfmInline.addEventListener('click', () => {
+              const m = getMatchById(state.activeMatchId);
+              const inn = getCurrentInnings(m);
+              if (!m || !inn) return;
+              const finalName = (inn._draftEditBowler || (inpInline ? inpInline.value : '') || '').trim();
+              if (!finalName) return;
+              const oldName = inn._draftSelBowler || '';
+              if (oldName && finalName !== oldName) {
+                renamePlayerEverywhere(inn.bowlingTeamId, oldName, finalName, inn);
+                showToast(`নাম আপডেট হলো: ${oldName} → ${finalName}`);
+              } else {
+                addPlayerToTeam(inn.bowlingTeamId, finalName);
+              }
+              inn.bowler = finalName;
+              ensureBowler(inn, finalName);
+              inn.currentOverIdx = Math.floor(inn.legalBalls / 6);
+              inn.awaitingNextOver = false;
+              delete inn._draftSelBowler;
+              delete inn._draftEditBowler;
+              saveState();
+              render();
+              if (!oldName || finalName === oldName) {
+                showToast(`Over ${inn.currentOverIdx + 1}: ${finalName} bowling!`);
+              }
+            });
+          }
           const btnExitTest = document.getElementById('btnExitTest');
           if (btnExitTest) btnExitTest.addEventListener('click', () => {
             state.activeTab = 'fixtures';
