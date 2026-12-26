@@ -262,7 +262,8 @@
             isFlipping: false
           },
           showFullScorecard: false,
-          showAllOvers: false
+          showAllOvers: false,
+          pointsViewMode: 'main'
         };
       }
 
@@ -568,8 +569,9 @@
       });
 
       // --- Points Table & Leaderboards Calculation ---
-      function calculateStandings() {
-        const maxLegalBalls = state.settings.oversPerInnings * 6;
+      function calculateStandings(mode) {
+        const isTestMode = mode === 'test';
+        const sourceMatches = isTestMode ? (state.testMatch ? [state.testMatch] : []) : state.matches;
         const map = {};
         state.teams.forEach(t => {
           map[t.id] = {
@@ -587,14 +589,15 @@
           };
         });
 
-        state.matches.forEach(m => {
-          if (m.status !== 'completed') return;
+        sourceMatches.forEach(m => {
+          if (!m || (!isTestMode && m.status !== 'completed')) return;
+          if (isTestMode && (!m.innings || m.innings.length === 0) && m.status !== 'completed') return;
+          const maxLegalBalls = getMatchOvers(m) * 6;
           const a = map[m.teamAId];
           const b = map[m.teamBId];
           if (!a || !b) return;
 
-          a.played++;
-          b.played++;
+          if (m.status === 'completed') { a.played++; b.played++; }
 
           if (m.isTie) {
             a.tied++; b.tied++;
@@ -607,7 +610,7 @@
             b.pts += 2;
           }
 
-          if (m.innings && m.innings.length === 2) {
+          if (m.innings && m.innings.length >= 1) {
             const inn1 = m.innings[0];
             const inn2 = m.innings[1];
             // Team batting 1st
@@ -620,15 +623,17 @@
               d1.runsAgainst += inn1.runs;
               d1.ballsAgainst += effBalls1;
             }
-            // Team batting 2nd
-            const s2 = map[inn2.battingTeamId];
-            const d2 = map[inn2.bowlingTeamId];
-            if (s2 && d2) {
-              const effBalls2 = (inn2.isAllOut || inn2.wickets >= state.settings.maxWickets) ? maxLegalBalls : Math.max(1, inn2.legalBalls);
-              s2.runsFor += inn2.runs;
-              s2.ballsFor += effBalls2;
-              d2.runsAgainst += inn2.runs;
-              d2.ballsAgainst += effBalls2;
+            // Team batting 2nd (if started)
+            if (inn2) {
+              const s2 = map[inn2.battingTeamId];
+              const d2 = map[inn2.bowlingTeamId];
+              if (s2 && d2) {
+                const effBalls2 = (inn2.isAllOut || inn2.wickets >= state.settings.maxWickets) ? maxLegalBalls : Math.max(1, inn2.legalBalls);
+                s2.runsFor += inn2.runs;
+                s2.ballsFor += effBalls2;
+                d2.runsAgainst += inn2.runs;
+                d2.ballsAgainst += effBalls2;
+              }
             }
           } else if (m.manualSummary) {
             const ms = m.manualSummary;
@@ -751,11 +756,13 @@
         return parts;
       }
 
-      function calculateLeaderboards() {
+      function calculateLeaderboards(mode) {
+        const isTestMode = mode === 'test';
+        const sourceMatches = isTestMode ? (state.testMatch ? [state.testMatch] : []) : getAllMatchesIncludingFinal();
         const batsmen = {};
         const bowlers = {};
-        getAllMatchesIncludingFinal().forEach(m => {
-          if (!m.innings) return;
+        sourceMatches.forEach(m => {
+          if (!m || !m.innings) return;
           m.innings.forEach(inn => {
             Object.entries(inn.battingStats || {}).forEach(([name, st]) => {
               if (!name || st.balls === 0 && st.runs === 0) return;
@@ -778,8 +785,8 @@
         });
 
         const mvpTotals = {};
-        getAllMatchesIncludingFinal().forEach(m => {
-          if (m.isTest) return;
+        sourceMatches.forEach(m => {
+          if (!isTestMode && m.isTest) return;
           computeMatchMvpList(m).forEach(mp => {
             if (!mvpTotals[mp.key]) {
               mvpTotals[mp.key] = { name: mp.name, teamId: mp.teamId, pts: 0, runs: 0, wickets: 0, maidens: 0 };
@@ -2812,8 +2819,9 @@
       }
 
       function renderTableTab() {
-        const rows = calculateStandings();
-        const { topBatsmen, topBowlers, topMvp } = calculateLeaderboards();
+        const pvMode = state.pointsViewMode === 'test' ? 'test' : 'main';
+        const rows = calculateStandings(pvMode);
+        const { topBatsmen, topBowlers, topMvp } = calculateLeaderboards(pvMode);
 
         const tableRows = rows.map((r, i) => {
           const isTop2 = i < 2;
@@ -2871,11 +2879,24 @@
         return `
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-lg font-black text-slate-900">Points Table</h2>
-              <p class="text-xs text-slate-500">Win = 2 pts • Tie = 1 pt • Top 2 qualify for Final</p>
+              <h2 class="text-lg font-black text-slate-900">${pvMode==='test' ? '🧪 Test Match Stats' : 'Points Table'}</h2>
+              <p class="text-xs text-slate-500">${pvMode==='test' ? 'Isolated Test Mode preview — Main league untouched' : 'Win = 2 pts • Tie = 1 pt • Top 2 qualify for Final'}</p>
             </div>
             <button type="button" id="btnCopyTable" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
           </div>
+
+          <div class="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
+            <button type="button" id="btnPvMain" class="py-2 rounded-lg text-xs font-extrabold transition ${pvMode==='main' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600'}">🏆 Main League</button>
+            <button type="button" id="btnPvTest" class="py-2 rounded-lg text-xs font-extrabold transition ${pvMode==='test' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'}">🧪 Test Match</button>
+          </div>
+
+          ${pvMode==='test' && !state.testMatch ? `
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
+              <div class="text-xs font-extrabold text-indigo-900 mb-1">No Test Match Played Yet</div>
+              <p class="text-[11px] text-indigo-700 mb-2">Go to Matches tab and start a Test Match to see live NRR, Orange/Purple Cap & MVP here.</p>
+              <button type="button" id="btnGoStartTestFromTable" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Start Test Match</button>
+            </div>
+          ` : ''}
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
             <table class="w-full min-w-[340px]">
@@ -3247,6 +3268,12 @@
         }
 
         if (state.activeTab === 'table') {
+          const btnMain = document.getElementById('btnPvMain');
+          const btnTest = document.getElementById('btnPvTest');
+          const btnStartT = document.getElementById('btnGoStartTestFromTable');
+          if (btnMain) btnMain.addEventListener('click', () => { state.pointsViewMode = 'main'; saveState(); render(); });
+          if (btnTest) btnTest.addEventListener('click', () => { state.pointsViewMode = 'test'; saveState(); render(); });
+          if (btnStartT) btnStartT.addEventListener('click', openTestMatchModal);
           const bsl = document.getElementById('btnShareLiveSpectator');
           if (bsl) {
             bsl.addEventListener('click', () => {
