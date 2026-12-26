@@ -246,7 +246,8 @@
             freeHitOnNoBall: true,
             firebaseUrl: DEFAULT_FIREBASE_URL,
             adminPin: '',
-            wakeLock: false
+            wakeLock: false,
+            vibration: true
           },
           teams,
           matches: buildInitialMatches(teams),
@@ -272,6 +273,68 @@
       const IS_VIEW_ONLY = urlParams.get('view') === 'live';
       const URL_DB = urlParams.get('db') ? urlParams.get('db').trim().replace(/\/$/, '') : '';
       let adminUnlocked = !IS_VIEW_ONLY;
+      let hadLocalStateOnBoot = false;
+      function isPinLocked() {
+        if (IS_VIEW_ONLY) return false;
+        const pin = (state.settings && state.settings.adminPin || '').trim();
+        if (!pin) return false;
+        try {
+          if (sessionStorage.getItem('dl_pin_unlocked') === pin) return false;
+        } catch (e) {}
+        return !adminUnlocked;
+      }
+      function triggerVibration(kind) {
+        try {
+          if (!state.settings || state.settings.vibration === false) return;
+          if (!('vibrate' in navigator)) return;
+          if (kind === 'four') navigator.vibrate(35);
+          else if (kind === 'six') navigator.vibrate([50, 40, 50]);
+          else if (kind === 'wicket') navigator.vibrate([70, 50, 100]);
+        } catch (e) {}
+      }
+      function formatDismissalText(wicketType, fielder, bowler) {
+        const wt = wicketType || 'Caught';
+        const fld = (fielder || '').trim();
+        const bw = (bowler || '').trim();
+        if (wt === 'Caught') return fld && bw ? `c ${fld} b ${bw}` : (bw ? `c & b ${bw}` : 'Caught');
+        if (wt === 'Bowled') return bw ? `b ${bw}` : 'Bowled';
+        if (wt === 'LBW') return bw ? `lbw b ${bw}` : 'LBW';
+        if (wt === 'Stumped') return fld && bw ? `st ${fld} b ${bw}` : (bw ? `st b ${bw}` : 'Stumped');
+        if (wt === 'Run Out') return fld ? `run out (${fld})` : 'run out';
+        if (wt === 'Hit Wicket') return bw ? `hit wkt b ${bw}` : 'Hit Wicket';
+        return bw ? `${wt} b ${bw}` : wt;
+      }
+      function generateBallCommentary(b, scoreStr) {
+        const ovLabel = `${(b.over || 0) + 1}.${b.ball || 0}`;
+        const bw = b.bowler || 'Bowler';
+        const bt = b.batter || 'Batter';
+        if (b.wicket) {
+          const outD = formatDismissalText(b.wicketType, b.fielder, bw);
+          return `${ovLabel} — ${bw} to ${bt}, OUT! (${outD}) • ${scoreStr}`;
+        }
+        if (b.extraType === 'wd') return `${ovLabel} — ${bw} to ${bt}, WIDE (+${b.totalRuns}) • ${scoreStr}`;
+        if (b.extraType === 'nb') return `${ovLabel} — ${bw} to ${bt}, NO BALL${b.runsOffBat > 0 ? ' + ' + b.runsOffBat : ''}! • ${scoreStr}`;
+        if (b.extraType === 'b') return `${ovLabel} — ${bw} to ${bt}, ${b.extraRuns} Bye • ${scoreStr}`;
+        if (b.extraType === 'lb') return `${ovLabel} — ${bw} to ${bt}, ${b.extraRuns} Leg Bye • ${scoreStr}`;
+        if (b.runsOffBat === 4) return `${ovLabel} — ${bw} to ${bt}, FOUR! • ${scoreStr}`;
+        if (b.runsOffBat === 6) return `${ovLabel} — ${bw} to ${bt}, SIX! • ${scoreStr}`;
+        if (b.runsOffBat === 0) return `${ovLabel} — ${bw} to ${bt}, dot ball • ${scoreStr}`;
+        return `${ovLabel} — ${bw} to ${bt}, ${b.runsOffBat} run${b.runsOffBat === 1 ? '' : 's'} • ${scoreStr}`;
+      }
+      function checkHatTrick(inn) {
+        const nonRoWkts = [];
+        for (let i = (inn.balls || []).length - 1; i >= 0; i--) {
+          const bb = inn.balls[i];
+          if (!bb.isLegal && !bb.wicket) continue;
+          if (bb.wicket && bb.wicketType !== 'Run Out' && bb.bowler === inn.bowler) {
+            nonRoWkts.push(bb);
+            if (nonRoWkts.length === 3) return true;
+          } else {
+            break;
+          }
+        }
+        return false;
+      }
       let deferredInstallPrompt = null;
       let wakeLockSentinel = null;
       let syncTimer = null;
@@ -280,6 +343,12 @@
       if (state.settings) {
         if (URL_DB) state.settings.firebaseUrl = URL_DB;
         else if (!state.settings.firebaseUrl) state.settings.firebaseUrl = DEFAULT_FIREBASE_URL;
+        if (typeof state.settings.vibration !== 'boolean') state.settings.vibration = true;
+        if (!IS_VIEW_ONLY && state.settings.adminPin && state.settings.adminPin.trim()) {
+          try {
+            adminUnlocked = sessionStorage.getItem('dl_pin_unlocked') === state.settings.adminPin.trim();
+          } catch (e) { adminUnlocked = false; }
+        }
       }
 
       function getFirebaseEndpoint() {
@@ -372,6 +441,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.teams) && parsed.teams.length === 5 && Array.isArray(parsed.matches)) {
+              hadLocalStateOnBoot = true;
               return parsed;
             }
           }
@@ -1028,7 +1098,7 @@
             const outP = b.outPlayer || b.batter || inn.striker;
             const outSt = ensureBatter(inn, outP);
             outSt.out = true;
-            outSt.outText = wt;
+            outSt.outText = formatDismissalText(wt, b.fielder, b.bowler);
             if (wt !== 'Run Out') stBow.wickets += 1;
           }
 
@@ -1119,6 +1189,7 @@
 
         document.querySelectorAll('[data-eb-run]').forEach(btn => {
           btn.addEventListener('click', () => {
+            pushUndoSnapshot(m);
             const r = parseInt(btn.getAttribute('data-eb-run'), 10);
             b.extraType = null;
             b.runsOffBat = r;
@@ -1131,6 +1202,7 @@
         });
         document.querySelectorAll('[data-eb-ex]').forEach(btn => {
           btn.addEventListener('click', () => {
+            pushUndoSnapshot(m);
             const [t, valStr] = btn.getAttribute('data-eb-ex').split(':');
             const v = parseInt(valStr, 10);
             b.extraType = t;
@@ -1144,6 +1216,7 @@
           });
         });
         document.getElementById('btnDeleteBall').addEventListener('click', () => {
+          pushUndoSnapshot(m);
           inn.balls.splice(ballIdx, 1);
           applyAndClose('Ball deleted — stats recalculated!');
         });
@@ -1175,6 +1248,7 @@
         const totalBallRuns = batRuns + extraRuns;
 
         const striker = ensureBatter(inn, inn.striker);
+        const prevStrikerRuns = striker.runs;
         const bowler = ensureBowler(inn, inn.bowler);
 
         inn.runs += totalBallRuns;
@@ -1245,7 +1319,7 @@
           outPlayer = (opts.runOutWho === 'nonStriker') ? inn.nonStriker : inn.striker;
           const outStat = ensureBatter(inn, outPlayer);
           outStat.out = true;
-          outStat.outText = wt;
+          outStat.outText = formatDismissalText(wt, opts.fielder, inn.bowler);
           if (wt !== 'Run Out') {
             bowler.wickets += 1;
           }
@@ -1270,6 +1344,7 @@
           bowler: inn.bowler,
           wicket: !!opts.isWicket,
           wicketType: opts.isWicket ? (opts.wicketType || 'Caught') : null,
+          fielder: opts.isWicket ? (opts.fielder || '') : '',
           outPlayer
         });
 
@@ -1338,6 +1413,19 @@
           return;
         }
 
+        if (opts.isWicket) {
+          triggerVibration('wicket');
+          if (checkHatTrick(inn)) showToast(`🎩 HAT-TRICK by ${inn.bowler}!`);
+        } else if (batRuns === 6) {
+          triggerVibration('six');
+        } else if (batRuns === 4) {
+          triggerVibration('four');
+        }
+        if (!opts.isWicket && striker.runs >= 50 && prevStrikerRuns < 50) {
+          showToast(`🏏 HALF CENTURY! ${striker.runs}* by ${inn.striker}!`);
+        } else if (!opts.isWicket && striker.runs >= 25 && prevStrikerRuns < 25) {
+          showToast(`🔥 25+ Runs! ${striker.runs}* by ${inn.striker}!`);
+        }
         if (isNoBall && state.settings.freeHitOnNoBall !== false) {
           showToast('No Ball! FREE HIT next ball!');
         }
@@ -1402,6 +1490,8 @@
         const inn = getCurrentInnings(m);
         if (!inn) return;
         const batTeam = getTeam(inn.battingTeamId);
+        const bowlTeam = getTeam(inn.bowlingTeamId);
+        const fielderChips = (bowlTeam.players || []).map(p => `<button type="button" data-pick-fielder="${escapeHtml(p)}" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-100 text-[10px] font-semibold text-slate-700">${escapeHtml(p)}</button>`).join('');
         const willBeAllOut = (inn.wickets + 1) >= state.settings.maxWickets;
         const isFreeHitBall = !!inn.isFreeHit && (state.settings.freeHitOnNoBall !== false);
 
@@ -1430,6 +1520,11 @@
                   ? '<option value="Run Out" selected>Run Out (Free Hit)</option>'
                   : '<option value="Caught">Caught</option><option value="Bowled">Bowled</option><option value="Run Out">Run Out</option><option value="LBW">LBW</option><option value="Stumped">Stumped</option><option value="Hit Wicket">Hit Wicket</option>'}
               </select>
+            </div>
+            <div id="wkFielderWrap">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fielder / Keeper Name (optional — for c X b Y)</label>
+              <input id="wkFielder" type="text" placeholder="e.g. ${escapeHtml((bowlTeam.players && bowlTeam.players[0]) || 'Fielder')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              ${fielderChips ? `<div class="flex flex-wrap gap-1 mt-1.5">${fielderChips}</div>` : ''}
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Who is Out?</label>
@@ -1484,14 +1579,23 @@
             if (inp) inp.value = btn.getAttribute('data-pick-next');
           });
         });
+        document.querySelectorAll('[data-pick-fielder]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const inp = document.getElementById('wkFielder');
+            if (inp) inp.value = btn.getAttribute('data-pick-fielder');
+          });
+        });
         document.getElementById('btnConfirmWicket').addEventListener('click', () => {
           const wt = document.getElementById('wkType').value;
           const who = document.querySelector('input[name="wkWho"]:checked').value;
+          const fldInp = document.getElementById('wkFielder');
+          const fielder = fldInp ? fldInp.value.trim() : '';
+          if (fielder) addPlayerToTeam(inn.bowlingTeamId, fielder);
           const nextBatInp = document.getElementById('wkNextBat');
           const nextBatterName = nextBatInp ? nextBatInp.value.trim() : '';
           if (nextBatterName) addPlayerToTeam(inn.battingTeamId, nextBatterName);
           closeModal();
-          recordBall({ runsOffBat: selectedWkRuns, extraType: null, extraRuns: 0, isWicket: true, wicketType: wt, runOutWho: who, nextBatterName });
+          recordBall({ runsOffBat: selectedWkRuns, extraType: null, extraRuns: 0, isWicket: true, wicketType: wt, fielder, runOutWho: who, nextBatterName });
         });
       }
 
@@ -2161,11 +2265,19 @@
               <input id="setWakeLock" type="checkbox" ${state.settings.wakeLock ? 'checked' : ''} class="accent-emerald-600 w-4 h-4" />
               <span class="text-xs font-extrabold text-emerald-900">Keep Screen Awake (Wake Lock)</span>
             </label>
+            <label class="flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 cursor-pointer">
+              <input id="setVibration" type="checkbox" ${state.settings.vibration !== false ? 'checked' : ''} class="accent-purple-600 w-4 h-4" />
+              <span class="text-xs font-extrabold text-purple-900">Vibration on 4 / 6 / Wicket (Android)</span>
+            </label>
             <div class="border-t border-slate-200 pt-2.5 space-y-2">
               <div class="text-[11px] font-black text-slate-700 uppercase">📡 Live View-Only Link (Optional Firebase)</div>
               <input id="setFbUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" value="${escapeHtml(state.settings.firebaseUrl || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[11px] font-medium" />
               <input id="setPin" type="text" maxlength="8" placeholder="Admin PIN (optional, e.g. 1234)" value="${escapeHtml(state.settings.adminPin || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
-              <button type="button" id="btnCopyLiveLink" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Copy Spectator Live View Link</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnCopyLiveLink" class="py-2 rounded-xl bg-slate-900 text-white text-[11px] font-bold">Copy Live Link</button>
+                <button type="button" id="btnPullCloud" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-extrabold">☁ Pull from Cloud</button>
+              </div>
+              ${(state.settings.adminPin && state.settings.adminPin.trim()) ? `<button type="button" id="btnLockAdminNow" class="w-full py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold">🔒 Lock Admin Mode (PIN)</button>` : ''}
             </div>
             <div class="border-t border-slate-200 pt-2.5 grid grid-cols-2 gap-2">
               <button type="button" id="btnExportJson" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold">⬇ Export Backup</button>
@@ -2191,6 +2303,7 @@
           state.settings.noBallRuns = Math.max(0, Math.min(2, parseInt(document.getElementById('setNb').value, 10) || 1));
           state.settings.freeHitOnNoBall = document.getElementById('setFreeHit').checked;
           state.settings.wakeLock = document.getElementById('setWakeLock').checked;
+          state.settings.vibration = document.getElementById('setVibration').checked;
           state.settings.firebaseUrl = document.getElementById('setFbUrl').value.trim().replace(/\/$/, '');
           state.settings.adminPin = document.getElementById('setPin').value.trim();
           applyWakeLock(state.settings.wakeLock);
@@ -2200,6 +2313,31 @@
           showToast('Settings updated!');
         });
 
+        const btnPullCloud = document.getElementById('btnPullCloud');
+        if (btnPullCloud) {
+          btnPullCloud.addEventListener('click', async () => {
+            showToast('Cloud থেকে ডাটা আনা হচ্ছে...');
+            const ok = await pullStateFromFirebase();
+            if (ok) {
+              saveState();
+              closeModal();
+              render();
+              showToast('Cloud data synced! ☁');
+            } else {
+              showToast('Cloud-এ কোনো ডাটা পাওয়া যায়নি বা নেটওয়ার্ক সমস্যা।');
+            }
+          });
+        }
+        const btnLockNow = document.getElementById('btnLockAdminNow');
+        if (btnLockNow) {
+          btnLockNow.addEventListener('click', () => {
+            try { sessionStorage.removeItem('dl_pin_unlocked'); } catch (e) {}
+            adminUnlocked = false;
+            closeModal();
+            render();
+            showToast('Admin locked!');
+          });
+        }
         document.getElementById('btnCopyLiveLink').addEventListener('click', () => {
           const base = window.location.href.split('?')[0];
           const fb = document.getElementById('setFbUrl').value.trim().replace(/\/$/, '');
@@ -2391,6 +2529,20 @@
         renderTeamModal();
       }
 
+      function getBatterRunBreakdown(inn, batterName) {
+        const res = { ones: 0, twos: 0, threes: 0 };
+        if (!inn || !Array.isArray(inn.balls)) return res;
+        inn.balls.forEach(b => {
+          if (b.batter !== batterName) return;
+          if (b.extraType === 'wd' || b.extraType === 'b' || b.extraType === 'lb') return;
+          const r = typeof b.runsOffBat === 'number' ? b.runsOffBat : (b.isLegal ? (b.totalRuns || 0) : 0);
+          if (r === 1) res.ones += 1;
+          else if (r === 2) res.twos += 1;
+          else if (r === 3) res.threes += 1;
+        });
+        return res;
+      }
+
       function computeFallOfWickets(inn) {
         if (!inn || !Array.isArray(inn.balls)) return [];
         const fow = [];
@@ -2570,6 +2722,102 @@
         document.getElementById('dlPtsLink').href = c.toDataURL('image/png');
       }
 
+      
+      function buildManhattanSvg(inn, maxOvers) {
+        if (!inn || !inn.balls || inn.balls.length === 0) return '';
+        const byOver = {};
+        inn.balls.forEach(b => {
+          const ov = (b.over || 0) + 1;
+          if (!byOver[ov]) byOver[ov] = { runs: 0, wkts: 0 };
+          byOver[ov].runs += (b.totalRuns || 0);
+          if (b.wicket) byOver[ov].wkts += 1;
+        });
+        const totalOv = Math.max(maxOvers || 8, Math.max(0, ...Object.keys(byOver).map(Number)));
+        const maxRuns = Math.max(12, ...Object.values(byOver).map(o => o.runs));
+        const W = 320, H = 120, padL = 24, padB = 20, padT = 16, padR = 8;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const step = chartW / Math.max(1, totalOv);
+        const barW = Math.max(8, Math.min(26, step * 0.62));
+        let bars = '';
+        for (let ov = 1; ov <= totalOv; ov++) {
+          const d = byOver[ov] || { runs: 0, wkts: 0 };
+          const h = (d.runs / maxRuns) * chartH;
+          const x = padL + (ov - 1) * step + (step - barW) / 2;
+          const y = padT + chartH - h;
+          const hasData = !!byOver[ov];
+          bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(hasData ? 2 : 0, h).toFixed(1)}" rx="3" fill="${d.wkts > 0 ? '#f59e0b' : '#059669'}" opacity="${hasData ? 0.92 : 0.15}"/>`;
+          if (hasData && d.runs > 0) {
+            bars += `<text x="${(x + barW/2).toFixed(1)}" y="${Math.max(9, y - 3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#334155">${d.runs}</text>`;
+          }
+          for (let w = 0; w < d.wkts; w++) {
+            const cy = Math.max(5, y - 10 - w * 7);
+            bars += `<circle cx="${(x + barW/2).toFixed(1)}" cy="${cy.toFixed(1)}" r="3" fill="#dc2626"/>`;
+          }
+          bars += `<text x="${(x + barW/2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8" font-weight="700" fill="#64748b">${ov}</text>`;
+        }
+        return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+          <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + chartH}" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="7.5" fill="#94a3b8">${maxRuns}</text>
+          <text x="${padL - 4}" y="${padT + chartH}" text-anchor="end" font-size="7.5" fill="#94a3b8">0</text>
+          ${bars}
+        </svg>`;
+      }
+
+      function buildWormSvg(m) {
+        if (!m || !m.innings || m.innings.length === 0) return '';
+        function cumPoints(inn) {
+          const byOver = { 0: 0 };
+          let maxOv = 0;
+          (inn.balls || []).forEach(b => {
+            const ov = (b.over || 0) + 1;
+            if (ov > maxOv) maxOv = ov;
+            byOver[ov] = (byOver[ov] || 0) + (b.totalRuns || 0);
+          });
+          const pts = [{ ov: 0, runs: 0 }];
+          let sum = 0;
+          for (let i = 1; i <= maxOv; i++) {
+            sum += (byOver[i] || 0);
+            pts.push({ ov: i, runs: sum });
+          }
+          return pts;
+        }
+        const p1 = cumPoints(m.innings[0]);
+        const p2 = m.innings[1] ? cumPoints(m.innings[1]) : null;
+        if (p1.length < 2 && (!p2 || p2.length < 2)) return '';
+        const maxOv = Math.max(getMatchOvers(m), p1[p1.length - 1].ov, p2 ? p2[p2.length - 1].ov : 0);
+        const maxRuns = Math.max(20, p1[p1.length - 1].runs, p2 ? p2[p2.length - 1].runs : 0);
+        const W = 320, H = 120, padL = 26, padB = 20, padT = 14, padR = 10;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const toX = ov => padL + (ov / Math.max(1, maxOv)) * chartW;
+        const toY = r => padT + chartH - (r / maxRuns) * chartH;
+        const line1 = p1.map(p => `${toX(p.ov).toFixed(1)},${toY(p.runs).toFixed(1)}`).join(' ');
+        const line2 = p2 ? p2.map(p => `${toX(p.ov).toFixed(1)},${toY(p.runs).toFixed(1)}`).join(' ') : '';
+        const t1 = getTeam(m.innings[0].battingTeamId);
+        const t2 = m.innings[1] ? getTeam(m.innings[1].battingTeamId) : null;
+        let xTicks = '';
+        for (let ov = 0; ov <= maxOv; ov += (maxOv > 10 ? 2 : 1)) {
+          xTicks += `<text x="${toX(ov).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8" fill="#64748b">${ov}</text>`;
+        }
+        return `<div class="space-y-1">
+          <div class="flex items-center gap-3 text-[10px] font-bold px-1">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>${escapeHtml(t1.short)} (${m.innings[0].runs})</span>
+            ${t2 ? `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>${escapeHtml(t2.short)} (${m.innings[1].runs})</span>` : ''}
+          </div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+            <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + chartH}" stroke="#cbd5e1" stroke-width="1"/>
+            <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="7.5" fill="#94a3b8">${maxRuns}</text>
+            <text x="${padL - 4}" y="${padT + chartH}" text-anchor="end" font-size="7.5" fill="#94a3b8">0</text>
+            <polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${line1}"/>
+            ${line2 ? `<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${line2}"/>` : ''}
+            ${xTicks}
+          </svg>
+        </div>`;
+      }
+
       window._closeModal = closeModal;
 
       // --- Render Functions ---
@@ -2609,6 +2857,34 @@
         });
 
         const main = document.getElementById('appMain');
+        if (isPinLocked()) {
+          main.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-sm mx-auto mt-8 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-xl">🔒</div>
+              <h2 class="text-base font-black text-slate-900">Admin PIN Required</h2>
+              <p class="text-xs text-slate-500">স্কোর আপডেট বা ম্যাচ এডিট করতে আপনার Admin PIN দিন।</p>
+              <input id="adminPinGateInp" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-center text-lg font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button" id="btnUnlockAdminPin" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Unlock Admin Mode</button>
+            </div>
+          `;
+          const inp = document.getElementById('adminPinGateInp');
+          const tryUnlock = () => {
+            const val = (inp.value || '').trim();
+            if (val === state.settings.adminPin.trim()) {
+              adminUnlocked = true;
+              try { sessionStorage.setItem('dl_pin_unlocked', val); } catch (e) {}
+              render();
+              showToast('Unlocked! 🔓');
+            } else {
+              showToast('ভুল PIN! আবার চেষ্টা করুন।');
+              inp.value = '';
+              inp.focus();
+            }
+          };
+          document.getElementById('btnUnlockAdminPin').addEventListener('click', tryUnlock);
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+          return;
+        }
         if (state.activeTab === 'fixtures') main.innerHTML = renderFixturesTab();
         else if (state.activeTab === 'scorer') main.innerHTML = renderScorerTab();
         else if (state.activeTab === 'table') main.innerHTML = renderTableTab();
@@ -2827,40 +3103,66 @@
         if (state.showFullScorecard || IS_VIEW_ONLY) {
           scorecardHtml = m.innings.map((ix, iIdx) => {
             const bt = getTeam(ix.battingTeamId);
-            const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => `
+            const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => {
+              const bd = getBatterRunBreakdown(ix, name);
+              const isCurStriker = !ix.isCompleted && iIdx === m.currentInningsIndex && ix.striker === name;
+              const srVal = calcStrikeRate(st.runs, st.balls);
+              return `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal">${escapeHtml(st.outText)}</div></td>
-                <td class="py-1.5 px-1 text-right font-extrabold tabular-nums">${st.runs}</td>
-                <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
-                <td class="py-1.5 px-1 text-right text-slate-500 tabular-nums">${st.fours}</td>
-                <td class="py-1.5 pl-1 text-right text-slate-500 tabular-nums">${st.sixes}</td>
+                <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${isCurStriker ? ' <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none align-middle" title="On Strike">🏏</span>' : ''}${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(st.outText)}</div></td>
+                <td class="py-2 px-1 text-right font-black tabular-nums text-slate-900">${st.runs}</td>
+                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
+                <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.ones}</td>
+                <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.twos}</td>
+                <td class="py-2 px-1 text-right text-slate-500 tabular-nums">${bd.threes}</td>
+                <td class="py-2 px-1 text-right text-blue-600 font-bold tabular-nums">${st.fours}</td>
+                <td class="py-2 px-1 text-right text-amber-600 font-bold tabular-nums">${st.sixes}</td>
+                <td class="py-2 pl-1 text-right text-purple-600 font-extrabold tabular-nums">${srVal}</td>
               </tr>
-            `).join('');
+            `;
+            }).join('');
+            const battedNames = Object.keys(ix.battingStats || {});
+            const yetToBat = (bt.players || []).filter(p => !battedNames.includes(p));
             const bwt = getTeam(ix.bowlingTeamId);
             const bowlRows = Object.entries(ix.bowlingStats || {}).map(([name, st]) => `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bwt, name)}</td>
-                <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
-                <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
-                <td class="py-1.5 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
-                <td class="py-1.5 pl-1 text-right text-slate-500 tabular-nums">${calcRunRate(st.runs, st.legalBalls)}</td>
+                <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bwt, name)}</td>
+                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
+                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
+                <td class="py-2 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
+                <td class="py-2 pl-1 text-right font-extrabold text-indigo-600 tabular-nums">${calcRunRate(st.runs, st.legalBalls)}</td>
               </tr>
             `).join('');
+            const recentComm = (ix.balls || []).slice(-6).reverse().map((bb) => {
+              let tmpR = 0, tmpW = 0;
+              for (let k = 0; k < ix.balls.length; k++) {
+                tmpR += (ix.balls[k].totalRuns || 0);
+                if (ix.balls[k].wicket) tmpW += 1;
+                if (ix.balls[k] === bb) break;
+              }
+              return `<div class="text-[11px] py-1 border-t border-slate-100 first:border-t-0 text-slate-700">${escapeHtml(generateBallCommentary(bb, `${tmpR}/${tmpW}`))}</div>`;
+            }).join('');
             return `
               <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-black text-slate-900">${iIdx===0?'1st':'2nd'} Inn: ${escapeHtml(bt.name)}</span>
                   <span class="text-xs font-extrabold text-emerald-700 tabular-nums">${ix.runs}/${ix.wickets} (${formatOvers(ix.legalBalls)} ov)</span>
                 </div>
-                <table class="w-full text-xs">
-                  <thead><tr class="text-[10px] text-slate-400 uppercase"><th class="text-left pb-1">Batter</th><th class="text-right pb-1">R</th><th class="text-right pb-1">B</th><th class="text-right pb-1">4s</th><th class="text-right pb-1">6s</th></tr></thead>
-                  <tbody>${batRows}</tbody>
-                </table>
-                <div class="text-[10px] text-slate-500">Extras: ${ix.extras.wd + ix.extras.nb + ix.extras.b + ix.extras.lb} (Wd ${ix.extras.wd}, Nb ${ix.extras.nb}, B ${ix.extras.b}, Lb ${ix.extras.lb})</div>
-                <table class="w-full text-xs">
-                  <thead><tr class="text-[10px] text-slate-400 uppercase"><th class="text-left pb-1">Bowler</th><th class="text-right pb-1">O</th><th class="text-right pb-1">R</th><th class="text-right pb-1">W</th><th class="text-right pb-1">Econ</th></tr></thead>
-                  <tbody>${bowlRows}</tbody>
-                </table>
+                <div class="overflow-x-auto">
+                  <table class="w-full min-w-[340px] text-xs">
+                    <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Batter</th><th class="text-right pb-1.5 px-1 text-slate-700">R</th><th class="text-right pb-1.5 px-1">B</th><th class="text-right pb-1.5 px-1 text-emerald-600">1S</th><th class="text-right pb-1.5 px-1 text-emerald-600">2S</th><th class="text-right pb-1.5 px-1">3S</th><th class="text-right pb-1.5 px-1 text-blue-600">4S</th><th class="text-right pb-1.5 px-1 text-amber-600">6S</th><th class="text-right pb-1.5 pl-1 text-purple-600">SR</th></tr></thead>
+                    <tbody>${batRows}</tbody>
+                  </table>
+                </div>
+                <div class="text-[11px] text-slate-500 pt-0.5">Extras: ${ix.extras.wd + ix.extras.nb + ix.extras.b + ix.extras.lb} (Wd ${ix.extras.wd}, Nb ${ix.extras.nb}, B ${ix.extras.b}, Lb ${ix.extras.lb})</div>
+                ${yetToBat.length ? `<div class="text-[11px] text-slate-500"><span class="font-bold text-slate-600">Yet to bat:</span> ${yetToBat.map(p => escapeHtml(p)).join(', ')}</div>` : ''}
+                <div class="pt-1 border-t border-slate-100">
+                  <table class="w-full text-xs">
+                    <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Bowler</th><th class="text-right pb-1.5 px-1">O</th><th class="text-right pb-1.5 px-1">R</th><th class="text-right pb-1.5 px-1">W</th><th class="text-right pb-1.5 pl-1 text-indigo-600">ECO</th></tr></thead>
+                    <tbody>${bowlRows}</tbody>
+                  </table>
+                </div>
+                ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">🎙 Auto Commentary (Last 6 Balls)</div>${recentComm}</div>` : ''}
                 ${(() => {
                   const fow = computeFallOfWickets(ix);
                   if (!fow.length) return '';
@@ -2880,6 +3182,17 @@
               </div>
             `;
           }).join('');
+          const curInnForChart = m.innings[m.currentInningsIndex] || m.innings[0];
+          const manhattan = buildManhattanSvg(curInnForChart, getMatchOvers(m));
+          const worm = buildWormSvg(m);
+          if (manhattan || worm) {
+            scorecardHtml += `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+                ${manhattan ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📊 Manhattan Chart (Runs / Over • Red Dot = Wicket)</div>${manhattan}</div>` : ''}
+                ${worm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📈 Worm Graph (Innings Comparison)</div>${worm}</div>` : ''}
+              </div>
+            `;
+          }
         }
 
         return `
@@ -2919,8 +3232,16 @@
                 const cur = ps[ps.length - 1];
                 return cur ? `<span>🤝 Partnership: <b class="text-white tabular-nums">${cur.runs} (${cur.balls})</b></span>` : '<span></span>';
               })()}
-              <span class="text-amber-200 tabular-nums">Extras: ${inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb}</span>
+              <span class="text-amber-200 tabular-nums">${m.currentInningsIndex === 0 && inn.legalBalls > 0 ? `Proj: ~${Math.round((inn.runs * 6 / inn.legalBalls) * matchOvers)} • ` : ''}Extras: ${inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb}</span>
             </div>
+            ${(() => {
+              const fow = computeFallOfWickets(inn);
+              if (!fow.length) return '';
+              const last = fow[fow.length - 1];
+              const lSt = inn.battingStats && inn.battingStats[last.name];
+              const scPart = lSt ? ` ${lSt.runs}(${lSt.balls})` : '';
+              return `<div class="mt-1.5 text-[11px] font-semibold text-emerald-100 truncate">Last Wkt: <b class="text-white">${escapeHtml(last.name)}</b>${scPart} — ${last.score}/${last.wkt} (${last.ov} ov)</div>`;
+            })()}
             ${chaseBar}
           </div>
 
@@ -3799,8 +4120,15 @@
         state.showFullScorecard = true;
         pullStateFromFirebase();
         setInterval(pullStateFromFirebase, 5000);
-      } else if (state.settings && state.settings.wakeLock) {
-        document.addEventListener('click', () => applyWakeLock(true), { once: true });
+      } else {
+        if (!hadLocalStateOnBoot && getFirebaseEndpoint()) {
+          pullStateFromFirebase().then((ok) => {
+            if (ok) { saveState(); render(); }
+          });
+        }
+        if (state.settings && state.settings.wakeLock) {
+          document.addEventListener('click', () => applyWakeLock(true), { once: true });
+        }
       }
       render();
     })();
