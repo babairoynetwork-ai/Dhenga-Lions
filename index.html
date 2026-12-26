@@ -70,6 +70,26 @@
     /* Hide scrollbars nicely for horizontal ball strips */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* v8 Live Celebration Animations */
+    .cel-row { position: relative; overflow: hidden; border-left: 4px solid transparent; transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+    .cel-four { border-left-color: #2563eb !important; background: linear-gradient(90deg, rgba(219,234,254,0.92) 0%, #ffffff 72%) !important; box-shadow: inset 0 0 18px rgba(37,99,235,0.14); }
+    .cel-six { border-left-color: #f59e0b !important; background: linear-gradient(90deg, rgba(254,243,199,0.96) 0%, #ffffff 75%) !important; box-shadow: inset 0 0 22px rgba(245,158,11,0.22); }
+    .cel-six::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 20%, rgba(251,191,36,0.42) 50%, transparent 80%); transform: translateX(-100%); animation: dlGoldShimmer 1.1s ease-out 2; pointer-events: none; }
+    .cel-wicket { border-left-color: #dc2626 !important; background: linear-gradient(90deg, rgba(254,226,226,0.95) 0%, #ffffff 75%) !important; box-shadow: inset 0 0 20px rgba(220,38,38,0.16); animation: dlWktPulse 0.8s ease-in-out 2; }
+    .cel-pill { display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; width: fit-content; letter-spacing: 0.02em; animation: dlPopIn 0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+    .cel-pill-four { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .cel-pill-six { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .cel-pill-wicket { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .cel-icon { display: inline-flex; font-size: 14px; line-height: 1; animation: dlBurstPop 0.65s ease-out; }
+    @keyframes dlPopIn { 0% { opacity: 0; transform: scale(0.6) translateY(3px); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes dlBurstPop { 0% { transform: scale(0.3) rotate(-25deg); opacity: 0; } 50% { transform: scale(1.45) rotate(12deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    @keyframes dlGoldShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+    @keyframes dlWktPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012); } }
+    /* v8 Cricbuzz-style View-Only Match Strip */
+    .vo-card-live { border-color: #fca5a5 !important; animation: dlCardBlink 1.8s ease-in-out infinite; }
+    .vo-card-live.vo-card-sel { border-color: #dc2626 !important; box-shadow: 0 6px 18px -4px rgba(220,38,38,0.28); }
+    @keyframes dlCardBlink { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.16); } 50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.26); } }
+    .vo-live-dot { width: 6px; height: 6px; border-radius: 999px; background: #dc2626; display: inline-block; }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -97,6 +117,17 @@
       </div>
     </div>
   </header>
+
+  <!-- View-Only Cricbuzz-Style Horizontal Match Strip -->
+  <section id="voMatchStripWrap" class="hidden bg-slate-200/90 border-b border-slate-300">
+    <div class="max-w-3xl mx-auto px-3 py-2.5">
+      <div class="flex items-center justify-between text-[10px] font-extrabold text-slate-600 uppercase tracking-wide mb-1.5">
+        <span>🏏 Matches (Slide &amp; Tap)</span>
+        <span class="text-emerald-700">&larr; Slide &rarr;</span>
+      </div>
+      <div id="voMatchStrip" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-0.5"></div>
+    </div>
+  </section>
 
   <!-- Main Content Container -->
   <main id="appMain" class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
@@ -338,6 +369,21 @@
       let deferredInstallPrompt = null;
       let wakeLockSentinel = null;
       let syncTimer = null;
+      let activeCelEvent = null; // { type: 'four'|'six'|'wicket', player, matchId, ts }
+      let seenCelTs = 0;
+      let celClearTimer = null;
+      let voUserPickedMatch = false;
+      function triggerCelebration(evt) {
+        if (!evt || !evt.ts || !evt.type) return;
+        if (evt.ts <= seenCelTs) return;
+        seenCelTs = evt.ts;
+        activeCelEvent = evt;
+        clearTimeout(celClearTimer);
+        celClearTimer = setTimeout(() => {
+          activeCelEvent = null;
+          render();
+        }, 4500);
+      }
 
       let state = loadState();
       if (state.settings) {
@@ -382,6 +428,7 @@
           const data = await res.json();
           if (data && Array.isArray(data.teams) && Array.isArray(data.matches)) {
             const keepTab = state.activeTab;
+            const keepMatchId = state.activeMatchId;
             const keepCard = state.showFullScorecard;
             const keepOvers = state.showAllOvers;
             const keepFb = state.settings?.firebaseUrl || URL_DB;
@@ -390,9 +437,15 @@
               const allowed = ['scorer', 'table'];
               if (allowed.includes(keepTab)) state.activeTab = keepTab;
               else state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
+              if (voUserPickedMatch && keepMatchId && getMatchById(keepMatchId)) {
+                state.activeMatchId = keepMatchId;
+              }
               state.showFullScorecard = keepCard;
               state.showAllOvers = keepOvers;
               state.pointsViewMode = 'main';
+              if (state.lastEvent && state.lastEvent.ts && (Date.now() - state.lastEvent.ts) < 15000) {
+                triggerCelebration(state.lastEvent);
+              }
             }
             if (keepFb && state.settings) state.settings.firebaseUrl = keepFb;
             render();
@@ -1415,11 +1468,17 @@
 
         if (opts.isWicket) {
           triggerVibration('wicket');
+          state.lastEvent = { type: 'wicket', player: inn.bowler, matchId: m.id, ts: Date.now() };
+          triggerCelebration(state.lastEvent);
           if (checkHatTrick(inn)) showToast(`🎩 HAT-TRICK by ${inn.bowler}!`);
         } else if (batRuns === 6) {
           triggerVibration('six');
+          state.lastEvent = { type: 'six', player: inn.striker, matchId: m.id, ts: Date.now() };
+          triggerCelebration(state.lastEvent);
         } else if (batRuns === 4) {
           triggerVibration('four');
+          state.lastEvent = { type: 'four', player: inn.striker, matchId: m.id, ts: Date.now() };
+          triggerCelebration(state.lastEvent);
         }
         if (!opts.isWicket && striker.runs >= 50 && prevStrikerRuns < 50) {
           showToast(`🏏 HALF CENTURY! ${striker.runs}* by ${inn.striker}!`);
@@ -2821,6 +2880,74 @@
       window._closeModal = closeModal;
 
       // --- Render Functions ---
+      function renderVoMatchStrip() {
+        const wrap = document.getElementById('voMatchStripWrap');
+        const strip = document.getElementById('voMatchStrip');
+        if (!wrap || !strip) return;
+        if (!IS_VIEW_ONLY) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        const list = getAllMatchesIncludingFinal();
+        if (!list.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        // Order: Live first, then Completed (newest first? keep match order cleanly), then Upcoming
+        const ordered = list.slice().sort((a, b) => {
+          const rank = x => x.status === 'live' ? 0 : (x.status === 'completed' ? 1 : 2);
+          return rank(a) - rank(b);
+        });
+        strip.innerHTML = ordered.map(m => {
+          const tA = getTeam(m.teamAId);
+          const tB = getTeam(m.teamBId);
+          const iA = m.innings ? m.innings.find(i => i.battingTeamId === tA.id) : null;
+          const iB = m.innings ? m.innings.find(i => i.battingTeamId === tB.id) : null;
+          let scA = iA ? `${iA.runs}/${iA.wickets} (${formatOvers(iA.legalBalls)})` : (m.manualSummary ? `${m.manualSummary.runsA}/${m.manualSummary.wktsA}` : '-');
+          let scB = iB ? `${iB.runs}/${iB.wickets} (${formatOvers(iB.legalBalls)})` : (m.manualSummary ? `${m.manualSummary.runsB}/${m.manualSummary.wktsB}` : '-');
+          const isLive = m.status === 'live';
+          const isDone = m.status === 'completed';
+          const isSel = state.activeTab === 'scorer' && state.activeMatchId === m.id;
+          const badge = isLive
+            ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[9px] font-black animate-pulse"><span class="vo-live-dot"></span>LIVE</span>'
+            : isDone
+            ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">DONE</span>'
+            : '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-bold">UPCOMING</span>';
+          const foot = isLive
+            ? `<span class="text-red-600 font-extrabold">LIVE • Tap for live score</span>`
+            : isDone
+            ? `<span class="text-emerald-700 font-bold">${escapeHtml(m.resultText || 'Completed')}</span>`
+            : `<span class="text-amber-700 font-semibold">Not started yet</span>`;
+          return `
+            <button type="button" data-vo-strip-mid="${m.id}" class="snap-start shrink-0 w-[216px] text-left bg-white rounded-xl p-2.5 border-2 transition active:scale-[0.98] ${isLive ? 'vo-card-live' : ''} ${isSel ? (isLive ? 'vo-card-sel' : 'border-emerald-600 shadow-sm') : 'border-slate-200'}">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold text-slate-500">${m.stage === 'Final' ? '🏆 FINAL' : `Match #${m.number}`}</span>
+                ${badge}
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-900">
+                <span class="flex items-center gap-1.5 min-w-0"><span class="w-4 h-4 rounded-full text-white text-[8px] font-black flex items-center justify-center shrink-0" style="background:${tA.color}">${escapeHtml(tA.short)}</span><span class="truncate">${escapeHtml(tA.short)}</span></span>
+                <span class="tabular-nums text-[10.5px] ${scA==='-'?'text-slate-400 font-semibold':''}">${scA}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-900 mt-1">
+                <span class="flex items-center gap-1.5 min-w-0"><span class="w-4 h-4 rounded-full text-white text-[8px] font-black flex items-center justify-center shrink-0" style="background:${tB.color}">${escapeHtml(tB.short)}</span><span class="truncate">${escapeHtml(tB.short)}</span></span>
+                <span class="tabular-nums text-[10.5px] ${scB==='-'?'text-slate-400 font-semibold':''}">${scB}</span>
+              </div>
+              <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] truncate">${foot}</div>
+            </button>
+          `;
+        }).join('');
+        strip.querySelectorAll('[data-vo-strip-mid]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            voUserPickedMatch = true;
+            state.activeMatchId = btn.getAttribute('data-vo-strip-mid');
+            state.activeTab = 'scorer';
+            state.showFullScorecard = true;
+            render();
+          });
+        });
+      }
+
       function render() {
         document.getElementById('headerTitle').textContent = state.title || 'DHENGA LIONS';
         const completedCount = state.matches.filter(m => m.status === 'completed').length;
@@ -2856,6 +2983,7 @@
           }
         });
 
+        renderVoMatchStrip();
         const main = document.getElementById('appMain');
         if (isPinLocked()) {
           main.innerHTML = `
@@ -3247,35 +3375,55 @@
 
           <!-- Active Batsmen & Bowler Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="grid grid-cols-1 divide-y divide-slate-100">
-              <div class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
+            ${(() => {
+              const ev = (activeCelEvent && activeCelEvent.matchId === m.id) ? activeCelEvent : null;
+              const sIsFour = ev && ev.type === 'four' && ev.player === inn.striker;
+              const sIsSix = ev && ev.type === 'six' && ev.player === inn.striker;
+              const nIsFour = ev && ev.type === 'four' && ev.player === inn.nonStriker;
+              const nIsSix = ev && ev.type === 'six' && ev.player === inn.nonStriker;
+              const bIsWkt = ev && ev.type === 'wicket' && ev.player === inn.bowler;
+              const celCls = (f, s, w) => f ? 'cel-four' : (s ? 'cel-six' : (w ? 'cel-wicket' : ''));
+              const celIcon = (f, s, w) => f ? '<span class="cel-icon">🎆</span>' : (s ? '<span class="cel-icon">✨</span>' : (w ? '<span class="cel-icon">🎉</span>' : ''));
+              const celPill = (f, s, w) => f ? '<span class="cel-pill cel-pill-four">✨ FOUR!</span>' : (s ? '<span class="cel-pill cel-pill-six">⚡ SIX!</span>' : (w ? '<span class="cel-pill cel-pill-wicket">🔥 WKT!</span>' : ''));
+              return `<div class="grid grid-cols-1 divide-y divide-slate-100">
+              <div class="cel-row ${celCls(sIsFour, sIsSix, false)} w-full px-3.5 py-2.5 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
                 <button type="button" id="btnEditStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="flex items-center gap-2 min-w-0 text-left flex-1 ${IS_VIEW_ONLY ? 'cursor-default' : ''}">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">${escapeHtml(inn.striker)} <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none" title="On Strike">🏏</span>${roleBadgeHtml(batTeam, inn.striker)}</span>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <span class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">${escapeHtml(inn.striker)} <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none" title="On Strike">🏏</span>${roleBadgeHtml(batTeam, inn.striker)}${celIcon(sIsFour, sIsSix, false)}</span>
+                    ${celPill(sIsFour, sIsSix, false)}
+                  </div>
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span class="text-xs font-bold tabular-nums text-slate-800">${strikerSt.runs} <span class="text-slate-400 font-semibold">(${strikerSt.balls})</span></span>
                   ${(!IS_VIEW_ONLY && m.status !== 'completed' && !inn.isCompleted) ? `<button type="button" id="btnRhStriker" title="Retired Hurt" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold">🩹</button>` : ''}
                 </div>
               </div>
-              <div class="w-full px-3.5 py-2 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
+              <div class="cel-row ${celCls(nIsFour, nIsSix, false)} w-full px-3.5 py-2 flex items-center justify-between gap-2 ${IS_VIEW_ONLY ? '' : 'hover:bg-slate-50'}">
                 <button type="button" id="btnEditNonStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="flex items-center gap-2 min-w-0 text-left flex-1 ${IS_VIEW_ONLY ? 'cursor-default' : ''}">
                   <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
-                  <span class="text-sm font-semibold text-slate-700 truncate flex items-center">${escapeHtml(inn.nonStriker)}${roleBadgeHtml(batTeam, inn.nonStriker)}</span>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <span class="text-sm font-semibold text-slate-700 truncate flex items-center gap-1">${escapeHtml(inn.nonStriker)}${roleBadgeHtml(batTeam, inn.nonStriker)}${celIcon(nIsFour, nIsSix, false)}</span>
+                    ${celPill(nIsFour, nIsSix, false)}
+                  </div>
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span class="text-xs font-semibold tabular-nums text-slate-600">${nonStrikerSt.runs} <span class="text-slate-400">(${nonStrikerSt.balls})</span></span>
                   ${(!IS_VIEW_ONLY && m.status !== 'completed' && !inn.isCompleted) ? `<button type="button" id="btnRhNonStriker" title="Retired Hurt" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold">🩹</button>` : ''}
                 </div>
               </div>
-              <button type="button" id="btnEditBowler" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-100'} text-left">
+              <button type="button" id="btnEditBowler" ${IS_VIEW_ONLY ? 'disabled' : ''} class="cel-row ${celCls(false, false, bIsWkt)} w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-100'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Bowl</span>
-                  <span class="text-xs font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.bowler)}${roleBadgeHtml(bowlTeam, inn.bowler)}</span>
+                  <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">Bowl</span>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <span class="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1">${escapeHtml(inn.bowler)}${roleBadgeHtml(bowlTeam, inn.bowler)}${celIcon(false, false, bIsWkt)}</span>
+                    ${celPill(false, false, bIsWkt)}
+                  </div>
                 </div>
-                <span class="text-xs font-bold tabular-nums text-slate-700 ml-2">${bowlerSt.wickets}-${bowlerSt.runs} <span class="text-slate-500 font-medium">(${formatOvers(bowlerSt.legalBalls)} ov)</span></span>
+                <span class="text-xs font-bold tabular-nums text-slate-700 ml-2 shrink-0">${bowlerSt.wickets}-${bowlerSt.runs} <span class="text-slate-500 font-medium">(${formatOvers(bowlerSt.legalBalls)} ov)</span></span>
               </button>
-            </div>
+            </div>`;
+            })()}
           </div>
 
           <!-- This Over Strip -->
