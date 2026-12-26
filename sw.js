@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhenga-lions-cricket-v10';
+const CACHE_NAME = 'dhenga-lions-cricket-v12';
 const ASSETS = [
   './',
   './index.html',

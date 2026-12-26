@@ -196,6 +196,52 @@
       border: 1px solid rgba(251, 191, 36, 0.65);
       color: #fde68a; font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em;
     }
+
+    /* v11 Clickable Powerplay Dropdown, Sound Toggle, 3-Tab Bar & IPL Partnerships */
+    .pp-wrap { position: relative; display: inline-flex; }
+    .pp-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 7px;
+      background: rgba(251,191,36,0.24); border: 1px solid rgba(253,224,71,0.72);
+      color: #fde68a; font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em;
+      cursor: pointer; line-height: 1.25;
+    }
+    .pp-btn.is-off {
+      background: rgba(148,163,184,0.22); border-color: rgba(203,213,225,0.55); color: #e2e8f0;
+    }
+    .pp-dd {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 45;
+      width: 244px; max-width: calc(100vw - 40px);
+      background: #ffffff; color: #0f172a;
+      border-radius: 14px; padding: 8px;
+      box-shadow: 0 18px 36px rgba(15,23,42,0.34);
+      border: 1px solid #e2e8f0;
+      display: none; flex-direction: column; gap: 6px;
+    }
+    .pp-dd.is-open { display: flex; }
+    .pp-dd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .dl-sound-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.12); color: #ffffff;
+      font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .dl-sound-pill.is-on {
+      background: rgba(34,197,94,0.3); border-color: rgba(134,239,172,0.85); color: #dcfce7;
+    }
+    .ipl-part-row {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 12px; display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(96px, 1.15fr) minmax(0, 1fr);
+      gap: 8px; align-items: center;
+    }
+    .ipl-part-bar-track {
+      height: 7px; border-radius: 999px; overflow: hidden; display: flex; min-width: 6px; gap: 1px;
+    }
+    .ipl-p-b1 { background: #2563eb; height: 100%; }
+    .ipl-p-ex { background: #f59e0b; height: 100%; }
+    .ipl-p-b2 { background: #93c5fd; height: 100%; }
   </style>
 </head>
 <body data-dl-theme="crimson" class="min-h-screen antialiased">
@@ -246,6 +292,17 @@
   <main id="appMain" class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
     <!-- Dynamic Tab Views rendered here -->
   </main>
+
+  <!-- Global Credit Footer (Visible in Admin & ?view=live Spectator Mode) -->
+  <footer id="dlCreditFooter" class="max-w-3xl mx-auto px-4 pt-5 pb-24 text-center">
+    <a href="https://www.facebook.com/babairoy9407/" target="_blank" rel="noopener noreferrer"
+       class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/35 text-[11px] font-semibold text-slate-300 hover:border-amber-400/70 hover:text-white transition shadow-sm">
+      <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/>
+      </svg>
+      <span>Designed by <span class="text-amber-300 font-extrabold">Babai Roy</span></span>
+    </a>
+  </footer>
 
   <!-- Bottom Navigation (Mobile-First) -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
@@ -391,7 +448,9 @@
             firebaseUrl: DEFAULT_FIREBASE_URL,
             adminPin: '',
             wakeLock: false,
-            vibration: true
+            vibration: true,
+            soundEffects: false,
+            maxOversPerBowler: 0
           },
           teams,
           matches: buildInitialMatches(teams),
@@ -409,6 +468,8 @@
           },
           showFullScorecard: false,
           showAllOvers: false,
+          scorecardTab: 'scorecard',
+          partInnIdx: 0,
           pointsViewMode: 'main'
         };
       }
@@ -510,12 +571,130 @@
         `;
       }
 
+      // --- v11 Sound Effects (Default OFF) ---
+      let ppDropdownOpen = false;
+      let audioCtxRef = null;
+      function playSoundEffect(kind) {
+        try {
+          if (!state.settings || !state.settings.soundEffects) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtxRef) audioCtxRef = new AC();
+          if (audioCtxRef.state === 'suspended') audioCtxRef.resume().catch(() => {});
+          const now = audioCtxRef.currentTime;
+          const tone = (freq, start, dur, type, vol) => {
+            const osc = audioCtxRef.createOscillator();
+            const g = audioCtxRef.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, now + start);
+            g.gain.setValueAtTime(0.0001, now + start);
+            g.gain.linearRampToValueAtTime(vol || 0.08, now + start + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+            osc.connect(g); g.connect(audioCtxRef.destination);
+            osc.start(now + start); osc.stop(now + start + dur + 0.03);
+          };
+          if (kind === 'four') { tone(523, 0, 0.14, 'triangle', 0.09); tone(659, 0.12, 0.22, 'triangle', 0.1); }
+          else if (kind === 'six') { tone(523, 0, 0.12, 'triangle', 0.1); tone(659, 0.1, 0.12, 'triangle', 0.1); tone(784, 0.2, 0.3, 'triangle', 0.12); }
+          else if (kind === 'wicket') { tone(280, 0, 0.16, 'sawtooth', 0.08); tone(190, 0.14, 0.28, 'sawtooth', 0.08); }
+          else if (kind === 'fifty' || kind === 'hattrick') { tone(587, 0, 0.12, 'triangle', 0.1); tone(740, 0.11, 0.12, 'triangle', 0.1); tone(880, 0.22, 0.32, 'triangle', 0.12); }
+        } catch (e) {}
+      }
+
+      const GREEN_TENNIS_BALL_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" class="shrink-0 inline-block align-middle" aria-label="Tennis ball"><defs><radialGradient id="dlGTB" cx="34%" cy="30%" r="72%"><stop offset="0%" stop-color="#ecfccb"/><stop offset="52%" stop-color="#84cc16"/><stop offset="100%" stop-color="#3f6212"/></radialGradient><clipPath id="dlGTBC"><circle cx="12" cy="12" r="10"/></clipPath></defs><circle cx="12" cy="12" r="10" fill="url(#dlGTB)" stroke="#4d7c0f" stroke-width="0.8"/><g clip-path="url(#dlGTBC)"><path fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" d="M 1 7 Q 9 12 1 17"/><path fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" d="M 23 7 Q 15 12 23 17"/></g></svg>`;
+
+      function getMaxOversPerBowler(m) {
+        const custom = parseInt(state.settings && state.settings.maxOversPerBowler, 10) || 0;
+        if (custom > 0) return custom;
+        return Math.max(1, Math.ceil(getMatchOvers(m) / 4));
+      }
+
+      function computeDetailedPartnerships(inn) {
+        if (!inn) return [];
+        const parts = [];
+        let cur = { b1: '', b2: '', b1R: 0, b1B: 0, b2R: 0, b2B: 0, ex: 0, totalR: 0, totalB: 0 };
+        const resetCur = () => { cur = { b1: '', b2: '', b1R: 0, b1B: 0, b2R: 0, b2B: 0, ex: 0, totalR: 0, totalB: 0 }; };
+        const ensurePair = (name) => {
+          if (!name) return;
+          if (!cur.b1) cur.b1 = name;
+          else if (cur.b1 !== name && !cur.b2) cur.b2 = name;
+        };
+        (inn.balls || []).forEach(b => {
+          const bat = b.batter || '';
+          ensurePair(bat);
+          const isWide = b.extraType === 'wd';
+          const isNoBall = b.extraType === 'nb';
+          const isBye = b.extraType === 'b';
+          const isLegBye = b.extraType === 'lb';
+          const batR = (typeof b.runsOffBat === 'number') ? b.runsOffBat : (b.isLegal && !isBye && !isLegBye ? (b.totalRuns || 0) : 0);
+          const extR = (b.totalRuns || 0) - batR;
+
+          cur.totalR += (b.totalRuns || 0);
+          if (!isWide) cur.totalB += 1;
+
+          if (!isWide && !isBye && !isLegBye) {
+            if (cur.b1 === bat) { cur.b1R += batR; cur.b1B += 1; }
+            else if (cur.b2 === bat) { cur.b2R += batR; cur.b2B += 1; }
+          } else if (isNoBall && !isWide) {
+            if (cur.b1 === bat) { cur.b1R += batR; cur.b1B += 1; }
+            else if (cur.b2 === bat) { cur.b2R += batR; cur.b2B += 1; }
+          } else if (!isWide && (isBye || isLegBye)) {
+            if (cur.b1 === bat) cur.b1B += 1;
+            else if (cur.b2 === bat) cur.b2B += 1;
+          }
+          cur.ex += Math.max(0, extR);
+
+          if (b.wicket) {
+            if (!cur.b2 && b.outPlayer && b.outPlayer !== cur.b1) cur.b2 = b.outPlayer;
+            parts.push({ ...cur, isCurrent: false });
+            resetCur();
+          }
+        });
+        if (!cur.b1 && inn.striker) cur.b1 = inn.striker;
+        if (!cur.b2 && inn.nonStriker && inn.nonStriker !== cur.b1) cur.b2 = inn.nonStriker;
+        if (cur.totalR > 0 || cur.totalB > 0 || !inn.isCompleted) {
+          parts.push({ ...cur, isCurrent: !inn.isCompleted });
+        }
+        return parts;
+      }
+
+      function createSuperOverFromMatch(orig) {
+        if (!orig) return;
+        const so = {
+          id: 'so_' + Date.now(),
+          number: 'SO',
+          stage: 'Super Over',
+          theme: 'violet',
+          customOvers: 1,
+          ppOvers: 0,
+          round: orig.round || 6,
+          teamAId: orig.teamAId,
+          teamBId: orig.teamBId,
+          status: 'upcoming',
+          tossWinnerId: orig.teamAId,
+          tossDecision: 'bat',
+          currentInningsIndex: 0,
+          innings: [],
+          resultText: '',
+          winnerId: null,
+          isTie: false,
+          manualSummary: null,
+          historySnapshots: []
+        };
+        state.matches.push(so);
+        saveState();
+        closeModal();
+        render();
+        openStartMatchChoiceModal(so.id);
+        showToast('⚡ 1-Over Super Over created!');
+      }
+
       function triggerCelebration(evt) {
         if (!evt || !evt.ts || !evt.type) return;
         if (evt.ts <= seenCelTs) return;
         seenCelTs = evt.ts;
         activeCelEvent = evt;
         renderCelebrationBanner(evt);
+        playSoundEffect(evt.type);
         clearTimeout(celClearTimer);
         celClearTimer = setTimeout(() => {
           activeCelEvent = null;
@@ -603,6 +782,7 @@
         if (!m) return '';
         if (m.isTest) return '🧪 TEST MATCH';
         if (m.stage === 'Final') return '🏆 GRAND FINAL';
+        if (m.stage === 'Super Over') return '⚡ SUPER OVER';
         if (m.stage === 'Semi-Final') return '🔥 SEMI-FINAL';
         return 'Match #' + m.number;
       }
@@ -2194,6 +2374,7 @@
           </div>
           <pre id="summarySharePre" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-mono mb-4">${escapeHtml(shareText)}</pre>
           <div class="space-y-2">
+            ${m.isTie && !IS_VIEW_ONLY ? `<button type="button" id="btnStartSuperOver" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-black shadow-sm">⚡ Start 1-Over Super Over</button>` : ''}
             <button type="button" id="btnSummaryPng" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 text-xs font-black">🏆 Winner Card (PNG Download)</button>
             <div class="flex gap-2">
               <button type="button" id="btnCopySummary" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Copy Text</button>
@@ -2213,6 +2394,8 @@
             render();
           });
         }
+        const btnSO = document.getElementById('btnStartSuperOver');
+        if (btnSO) btnSO.addEventListener('click', () => createSuperOverFromMatch(m));
         document.getElementById('btnSummaryPng').addEventListener('click', () => openWinnerPngModal(m));
         document.getElementById('btnCopySummary').addEventListener('click', () => copyText(buildMatchShareText(m), 'Match result copied!'));
         document.getElementById('btnGoPoints').addEventListener('click', () => {
@@ -2572,9 +2755,22 @@
               <input id="setWakeLock" type="checkbox" ${state.settings.wakeLock ? 'checked' : ''} class="accent-emerald-600 w-4 h-4" />
               <span class="text-xs font-extrabold text-emerald-900">Keep Screen Awake (Wake Lock)</span>
             </label>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Overs / Bowler (0=Auto)</label>
+                <input id="setMaxBowlerOv" type="number" min="0" max="15" value="${state.settings.maxOversPerBowler || 0}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+              </div>
+              <div class="flex items-end">
+                <div class="text-[10.5px] font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 w-full">Auto = ${Math.max(1, Math.ceil((state.settings.oversPerInnings || 8) / 4))} ov in ${state.settings.oversPerInnings || 8}-ov match</div>
+              </div>
+            </div>
             <label class="flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 cursor-pointer">
               <input id="setVibration" type="checkbox" ${state.settings.vibration !== false ? 'checked' : ''} class="accent-purple-600 w-4 h-4" />
               <span class="text-xs font-extrabold text-purple-900">Vibration on 4 / 6 / Wicket (Android)</span>
+            </label>
+            <label class="flex items-center gap-2 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 cursor-pointer">
+              <input id="setSoundFx" type="checkbox" ${state.settings.soundEffects ? 'checked' : ''} class="accent-sky-600 w-4 h-4" />
+              <span class="text-xs font-extrabold text-sky-900">Sound Effects on 4 / 6 / Wicket (Default OFF)</span>
             </label>
             <div class="border-t border-slate-200 pt-2.5 space-y-2">
               <div class="text-[11px] font-black text-slate-700 uppercase">📡 Live View-Only Link (Optional Firebase)</div>
@@ -2611,6 +2807,8 @@
           state.settings.freeHitOnNoBall = document.getElementById('setFreeHit').checked;
           state.settings.wakeLock = document.getElementById('setWakeLock').checked;
           state.settings.vibration = document.getElementById('setVibration').checked;
+          state.settings.soundEffects = document.getElementById('setSoundFx').checked;
+          state.settings.maxOversPerBowler = Math.max(0, Math.min(15, parseInt(document.getElementById('setMaxBowlerOv').value, 10) || 0));
           state.settings.firebaseUrl = document.getElementById('setFbUrl').value.trim().replace(/\/$/, '');
           state.settings.adminPin = document.getElementById('setPin').value.trim();
           applyWakeLock(state.settings.wakeLock);
@@ -2924,17 +3122,22 @@
         return 4;
       }
 
-      function getPowerplayStats(inn, matchOvers) {
-        const ppOv = getPowerplayOvers(matchOvers);
+      function getPowerplayStats(inn, matchOvers, m) {
+        const autoOv = getPowerplayOvers(matchOvers);
+        const rawManual = (m && typeof m.ppOvers === 'number') ? m.ppOvers : null;
+        const isManual = rawManual !== null;
+        const ppOv = isManual ? Math.max(0, Math.min(matchOvers, rawManual)) : autoOv;
         let runs = 0, wkts = 0;
-        (inn && inn.balls ? inn.balls : []).forEach(b => {
-          if ((b.over || 0) < ppOv) {
-            runs += (b.totalRuns || 0);
-            if (b.wicket) wkts += 1;
-          }
-        });
-        const active = !!(inn && !inn.isCompleted && inn.legalBalls < ppOv * 6);
-        return { ppOv, runs, wkts, active };
+        if (ppOv > 0) {
+          (inn && inn.balls ? inn.balls : []).forEach(b => {
+            if ((b.over || 0) < ppOv) {
+              runs += (b.totalRuns || 0);
+              if (b.wicket) wkts += 1;
+            }
+          });
+        }
+        const active = !!(ppOv > 0 && inn && !inn.isCompleted && inn.legalBalls < ppOv * 6);
+        return { ppOv, autoOv, isManual, runs, wkts, active };
       }
 
       function calcWinProbability(m, inn) {
@@ -3049,8 +3252,10 @@
           ctx.fillStyle = '#ffffff'; ctx.font = '900 26px Inter, sans-serif';
           ctx.fillText(`${m.motmName.toUpperCase()} (${getTeam(m.motmTeamId).short})`, 360, 596);
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.font = '600 15px Inter, sans-serif';
-        ctx.fillText('Scored Live with DHENGA LIONS App', 360, 668);
+        ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.font = '600 14px Inter, sans-serif';
+        ctx.fillText('Scored Live with DHENGA LIONS App', 360, 652);
+        ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Inter, sans-serif';
+        ctx.fillText('Designed by Babai Roy', 360, 676);
         document.getElementById('dlPngLink').href = c.toDataURL('image/png');
       }
 
@@ -3103,8 +3308,10 @@
           ctx.fillStyle = r.nrr >= 0 ? '#34d399' : '#f87171'; ctx.font = '800 18px Inter, sans-serif';
           ctx.fillText(nrrTxt, xs[6] - 20, y);
         });
-        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.textAlign = 'center'; ctx.font = '600 16px Inter, sans-serif';
-        ctx.fillText('Top 2 Qualify for Grand Final • Live DHENGA LIONS App', 360, 672);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.textAlign = 'center'; ctx.font = '600 15px Inter, sans-serif';
+        ctx.fillText('Top 2 Qualify for Grand Final • Live DHENGA LIONS App', 360, 660);
+        ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Inter, sans-serif';
+        ctx.fillText('Designed by Babai Roy', 360, 686);
         document.getElementById('dlPtsLink').href = c.toDataURL('image/png');
       }
 
@@ -3521,7 +3728,7 @@
         const maxBalls = matchOvers * 6;
         const crr = calcRunRate(inn.runs, inn.legalBalls);
 
-        const ppStats = getPowerplayStats(inn, matchOvers);
+        const ppStats = getPowerplayStats(inn, matchOvers, m);
         let chaseBar = '';
         if (m.currentInningsIndex === 1 && m.innings[0]) {
           const target = m.innings[0].runs + 1;
@@ -3575,101 +3782,148 @@
 
         const disabledAttr = (m.status === 'completed' || inn.isCompleted) ? 'disabled opacity-45 pointer-events-none' : '';
 
-        // Full scorecard collapsible section
+        // Compact 3-Tab Report Section: Scorecard | Partnerships | Charts
         let scorecardHtml = '';
         if (state.showFullScorecard || IS_VIEW_ONLY) {
-          scorecardHtml = m.innings.map((ix, iIdx) => {
-            const bt = getTeam(ix.battingTeamId);
-            const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => {
-              const bd = getBatterRunBreakdown(ix, name);
-              const isCurStriker = !ix.isCompleted && iIdx === m.currentInningsIndex && ix.striker === name;
-              const srVal = calcStrikeRate(st.runs, st.balls);
+          const scTab = ['scorecard', 'partnerships', 'charts'].includes(state.scorecardTab) ? state.scorecardTab : 'scorecard';
+          const pInnIdx = (typeof state.partInnIdx === 'number' && m.innings[state.partInnIdx]) ? state.partInnIdx : Math.max(0, m.innings.length - 1);
+
+          const tabBar = `
+            <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm grid grid-cols-3 gap-1">
+              <button type="button" data-sc-tab="scorecard" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='scorecard'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Scorecard</button>
+              <button type="button" data-sc-tab="partnerships" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='partnerships'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Partnerships</button>
+              <button type="button" data-sc-tab="charts" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='charts'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Charts</button>
+            </div>
+          `;
+
+          let tabBody = '';
+          if (scTab === 'scorecard') {
+            tabBody = m.innings.map((ix, iIdx) => {
+              const bt = getTeam(ix.battingTeamId);
+              const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => {
+                const bd = getBatterRunBreakdown(ix, name);
+                const isCurStriker = !ix.isCompleted && iIdx === m.currentInningsIndex && ix.striker === name;
+                const srVal = calcStrikeRate(st.runs, st.balls);
+                return `
+                <tr class="border-t border-slate-100">
+                  <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${isCurStriker ? ' <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none align-middle" title="On Strike">🏏</span>' : ''}${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(st.outText)}</div></td>
+                  <td class="py-2 px-1 text-right font-black tabular-nums text-slate-900">${st.runs}</td>
+                  <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
+                  <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.ones}</td>
+                  <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.twos}</td>
+                  <td class="py-2 px-1 text-right text-slate-500 tabular-nums">${bd.threes}</td>
+                  <td class="py-2 px-1 text-right text-blue-600 font-bold tabular-nums">${st.fours}</td>
+                  <td class="py-2 px-1 text-right text-amber-600 font-bold tabular-nums">${st.sixes}</td>
+                  <td class="py-2 pl-1 text-right text-purple-600 font-extrabold tabular-nums">${srVal}</td>
+                </tr>`;
+              }).join('');
+              const battedNames = Object.keys(ix.battingStats || {});
+              const yetToBat = (bt.players || []).filter(p => !battedNames.includes(p));
+              const bwt = getTeam(ix.bowlingTeamId);
+              const bowlRows = Object.entries(ix.bowlingStats || {}).map(([name, st]) => `
+                <tr class="border-t border-slate-100">
+                  <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bwt, name)}</td>
+                  <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
+                  <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
+                  <td class="py-2 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
+                  <td class="py-2 pl-1 text-right font-extrabold text-indigo-600 tabular-nums">${calcRunRate(st.runs, st.legalBalls)}</td>
+                </tr>`).join('');
+              const recentComm = (ix.balls || []).slice(-6).reverse().map((bb) => {
+                let tmpR = 0, tmpW = 0;
+                for (let k = 0; k < ix.balls.length; k++) {
+                  tmpR += (ix.balls[k].totalRuns || 0);
+                  if (ix.balls[k].wicket) tmpW += 1;
+                  if (ix.balls[k] === bb) break;
+                }
+                return `<div class="text-[11px] py-1 border-t border-slate-100 first:border-t-0 text-slate-700">${escapeHtml(generateBallCommentary(bb, `${tmpR}/${tmpW}`))}</div>`;
+              }).join('');
+              const fow = computeFallOfWickets(ix);
               return `
-              <tr class="border-t border-slate-100">
-                <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${isCurStriker ? ' <span class="text-emerald-600 font-black">*</span> <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] leading-none align-middle" title="On Strike">🏏</span>' : ''}${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(st.outText)}</div></td>
-                <td class="py-2 px-1 text-right font-black tabular-nums text-slate-900">${st.runs}</td>
-                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
-                <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.ones}</td>
-                <td class="py-2 px-1 text-right text-emerald-700 font-bold tabular-nums">${bd.twos}</td>
-                <td class="py-2 px-1 text-right text-slate-500 tabular-nums">${bd.threes}</td>
-                <td class="py-2 px-1 text-right text-blue-600 font-bold tabular-nums">${st.fours}</td>
-                <td class="py-2 px-1 text-right text-amber-600 font-bold tabular-nums">${st.sixes}</td>
-                <td class="py-2 pl-1 text-right text-purple-600 font-extrabold tabular-nums">${srVal}</td>
-              </tr>
-            `;
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-slate-900">${iIdx===0?'1st':'2nd'} Inn: ${escapeHtml(bt.name)}</span>
+                    <span class="text-xs font-extrabold text-emerald-700 tabular-nums">${ix.runs}/${ix.wickets} (${formatOvers(ix.legalBalls)} ov)</span>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full min-w-[340px] text-xs">
+                      <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Batter</th><th class="text-right pb-1.5 px-1 text-slate-700">R</th><th class="text-right pb-1.5 px-1">B</th><th class="text-right pb-1.5 px-1 text-emerald-600">1S</th><th class="text-right pb-1.5 px-1 text-emerald-600">2S</th><th class="text-right pb-1.5 px-1">3S</th><th class="text-right pb-1.5 px-1 text-blue-600">4S</th><th class="text-right pb-1.5 px-1 text-amber-600">6S</th><th class="text-right pb-1.5 pl-1 text-purple-600">SR</th></tr></thead>
+                      <tbody>${batRows}</tbody>
+                    </table>
+                  </div>
+                  <div class="text-[11px] text-slate-500 pt-0.5">Extras: ${ix.extras.wd + ix.extras.nb + ix.extras.b + ix.extras.lb} (Wd ${ix.extras.wd}, Nb ${ix.extras.nb}, B ${ix.extras.b}, Lb ${ix.extras.lb})</div>
+                  ${yetToBat.length ? `<div class="text-[11px] text-slate-500"><span class="font-bold text-slate-600">Yet to bat:</span> ${yetToBat.map(p => escapeHtml(p)).join(', ')}</div>` : ''}
+                  <div class="pt-1 border-t border-slate-100">
+                    <table class="w-full text-xs">
+                      <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Bowler</th><th class="text-right pb-1.5 px-1">O</th><th class="text-right pb-1.5 px-1">R</th><th class="text-right pb-1.5 px-1">W</th><th class="text-right pb-1.5 pl-1 text-indigo-600">ECO</th></tr></thead>
+                      <tbody>${bowlRows}</tbody>
+                    </table>
+                  </div>
+                  ${fow.length ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div><div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div></div>` : ''}
+                  ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">🎙 Auto Commentary (Last 6 Balls)</div>${recentComm}</div>` : ''}
+                </div>`;
             }).join('');
-            const battedNames = Object.keys(ix.battingStats || {});
-            const yetToBat = (bt.players || []).filter(p => !battedNames.includes(p));
-            const bwt = getTeam(ix.bowlingTeamId);
-            const bowlRows = Object.entries(ix.bowlingStats || {}).map(([name, st]) => `
-              <tr class="border-t border-slate-100">
-                <td class="py-2 pr-2 font-bold text-slate-900">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bwt, name)}</td>
-                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
-                <td class="py-2 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
-                <td class="py-2 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
-                <td class="py-2 pl-1 text-right font-extrabold text-indigo-600 tabular-nums">${calcRunRate(st.runs, st.legalBalls)}</td>
-              </tr>
-            `).join('');
-            const recentComm = (ix.balls || []).slice(-6).reverse().map((bb) => {
-              let tmpR = 0, tmpW = 0;
-              for (let k = 0; k < ix.balls.length; k++) {
-                tmpR += (ix.balls[k].totalRuns || 0);
-                if (ix.balls[k].wicket) tmpW += 1;
-                if (ix.balls[k] === bb) break;
-              }
-              return `<div class="text-[11px] py-1 border-t border-slate-100 first:border-t-0 text-slate-700">${escapeHtml(generateBallCommentary(bb, `${tmpR}/${tmpW}`))}</div>`;
+          } else if (scTab === 'partnerships') {
+            const selInn = m.innings[pInnIdx] || m.innings[0];
+            const detParts = computeDetailedPartnerships(selInn);
+            const maxP = Math.max(1, ...detParts.map(p => p.totalR));
+            const innBtns = m.innings.map((ix, idx) => {
+              const t = getTeam(ix.battingTeamId);
+              return `<button type="button" data-part-inn="${idx}" class="py-2 rounded-full text-xs font-extrabold transition ${pInnIdx===idx?'bg-indigo-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-200'}">${escapeHtml(t.short)} Inns</button>`;
             }).join('');
-            return `
+            const rowsHtml = detParts.map(p => {
+              const wPct = Math.max(6, Math.round((p.totalR / maxP) * 100));
+              const b1Pct = p.totalR > 0 ? (p.b1R / p.totalR) * 100 : 0;
+              const exPct = p.totalR > 0 ? (p.ex / p.totalR) * 100 : 0;
+              const b2Pct = p.totalR > 0 ? (p.b2R / p.totalR) * 100 : 0;
+              return `
+                <div class="ipl-part-row">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(p.b1 || 'Batter 1')}</div>
+                    <div class="text-[11px] text-slate-500 tabular-nums"><b class="text-slate-900 font-black">${p.b1R}</b> (${p.b1B})</div>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 min-w-0">
+                    <div class="text-[11px] text-slate-500 tabular-nums"><b class="text-slate-900 font-black">${p.totalR}</b> (${p.totalB})</div>
+                    <div class="w-full flex justify-center h-[7px]">
+                      <div class="ipl-part-bar-track" style="width:${wPct}%">
+                        ${b1Pct > 0 ? `<div class="ipl-p-b1" style="width:${b1Pct}%"></div>` : ''}
+                        ${exPct > 0 ? `<div class="ipl-p-ex" style="width:${Math.max(4, exPct)}%"></div>` : ''}
+                        ${b2Pct > 0 ? `<div class="ipl-p-b2" style="width:${b2Pct}%"></div>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="min-w-0 text-right">
+                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(p.b2 || '—')}</div>
+                    <div class="text-[11px] text-slate-500 tabular-nums"><b class="text-slate-900 font-black">${p.b2R}</b> (${p.b2B})</div>
+                  </div>
+                </div>`;
+            }).join('') || '<div class="text-xs text-slate-400 text-center py-4">No partnership data yet.</div>';
+            tabBody = `
               <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-black text-slate-900">${iIdx===0?'1st':'2nd'} Inn: ${escapeHtml(bt.name)}</span>
-                  <span class="text-xs font-extrabold text-emerald-700 tabular-nums">${ix.runs}/${ix.wickets} (${formatOvers(ix.legalBalls)} ov)</span>
+                  <span class="text-sm font-black text-slate-900">Partnerships</span>
+                  <span class="text-xs font-bold text-slate-500 tabular-nums">${selInn.runs}/${selInn.wickets} (${formatOvers(selInn.legalBalls)} ov)</span>
                 </div>
-                <div class="overflow-x-auto">
-                  <table class="w-full min-w-[340px] text-xs">
-                    <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Batter</th><th class="text-right pb-1.5 px-1 text-slate-700">R</th><th class="text-right pb-1.5 px-1">B</th><th class="text-right pb-1.5 px-1 text-emerald-600">1S</th><th class="text-right pb-1.5 px-1 text-emerald-600">2S</th><th class="text-right pb-1.5 px-1">3S</th><th class="text-right pb-1.5 px-1 text-blue-600">4S</th><th class="text-right pb-1.5 px-1 text-amber-600">6S</th><th class="text-right pb-1.5 pl-1 text-purple-600">SR</th></tr></thead>
-                    <tbody>${batRows}</tbody>
-                  </table>
+                <div class="bg-slate-100 rounded-full p-1 grid ${m.innings.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-1">${innBtns}</div>
+                <div class="space-y-2">${rowsHtml}</div>
+                <div class="flex items-center justify-center gap-4 text-[10.5px] font-semibold text-slate-500 pt-1">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded-full bg-blue-600 inline-block"></span>Batter 1</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>Extras</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded-full bg-blue-300 inline-block"></span>Batter 2</span>
                 </div>
-                <div class="text-[11px] text-slate-500 pt-0.5">Extras: ${ix.extras.wd + ix.extras.nb + ix.extras.b + ix.extras.lb} (Wd ${ix.extras.wd}, Nb ${ix.extras.nb}, B ${ix.extras.b}, Lb ${ix.extras.lb})</div>
-                ${yetToBat.length ? `<div class="text-[11px] text-slate-500"><span class="font-bold text-slate-600">Yet to bat:</span> ${yetToBat.map(p => escapeHtml(p)).join(', ')}</div>` : ''}
-                <div class="pt-1 border-t border-slate-100">
-                  <table class="w-full text-xs">
-                    <thead><tr class="text-[10px] font-bold text-slate-400 uppercase"><th class="text-left pb-1.5">Bowler</th><th class="text-right pb-1.5 px-1">O</th><th class="text-right pb-1.5 px-1">R</th><th class="text-right pb-1.5 px-1">W</th><th class="text-right pb-1.5 pl-1 text-indigo-600">ECO</th></tr></thead>
-                    <tbody>${bowlRows}</tbody>
-                  </table>
-                </div>
-                ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">🎙 Auto Commentary (Last 6 Balls)</div>${recentComm}</div>` : ''}
-                ${(() => {
-                  const fow = computeFallOfWickets(ix);
-                  if (!fow.length) return '';
-                  return `<div class="pt-2 border-t border-slate-100">
-                    <div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div>
-                    <div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div>
-                  </div>`;
-                })()}
-                ${(() => {
-                  const ps = computePartnerships(ix).filter(p => p.runs > 0 || p.balls > 0);
-                  if (!ps.length) return '';
-                  return `<div class="pt-2 border-t border-slate-100">
-                    <div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">Partnerships</div>
-                    <div class="space-y-1">${ps.map(p => `<div class="flex items-center justify-between text-[11px]"><span class="text-slate-600"><b>${escapeHtml(p.label)}:</b> ${escapeHtml(p.names)}</span><span class="font-extrabold tabular-nums text-slate-900">${p.runs} (${p.balls})</span></div>`).join('')}</div>
-                  </div>`;
-                })()}
-              </div>
-            `;
-          }).join('');
-          const curInnForChart = m.innings[m.currentInningsIndex] || m.innings[0];
-          const manhattan = buildManhattanSvg(curInnForChart, getMatchOvers(m));
-          const worm = buildWormSvg(m);
-          if (manhattan || worm) {
-            scorecardHtml += `
-              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
-                ${manhattan ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📊 Manhattan Chart (Runs / Over • Red Dot = Wicket)</div>${manhattan}</div>` : ''}
-                ${worm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📈 Worm Graph (Innings Comparison)</div>${worm}</div>` : ''}
-              </div>
-            `;
+              </div>`;
+          } else {
+            const curInnForChart = m.innings[m.currentInningsIndex] || m.innings[0];
+            const manhattan = buildManhattanSvg(curInnForChart, getMatchOvers(m));
+            const worm = buildWormSvg(m);
+            tabBody = (manhattan || worm)
+              ? `<div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+                  ${manhattan ? `<div><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📊 Manhattan Chart (Runs / Over • Red Dot = Wicket)</div>${manhattan}</div>` : ''}
+                  ${worm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1">📈 Worm Graph (Innings Comparison)</div>${worm}</div>` : ''}
+                </div>`
+              : '<div class="bg-white rounded-2xl p-4 border border-slate-200 text-center text-xs text-slate-400">Score at least 1 over to see charts.</div>';
           }
+
+          scorecardHtml = `<div class="space-y-3">${tabBar}${tabBody}</div>`;
         }
 
         return `
@@ -3687,6 +3941,7 @@
             <div class="flex items-center justify-between text-[11px] dl-theme-sub font-semibold mb-1.5 gap-2">
               <span class="truncate font-extrabold">${getStageBadgeText(m)} • ${m.currentInningsIndex===0?'1st Innings':'2nd Innings'}</span>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btnToggleSound" class="dl-sound-pill ${state.settings && state.settings.soundEffects ? 'is-on' : ''}" title="Toggle 4/6/Wicket sound">${state.settings && state.settings.soundEffects ? '🔊 Sound ON' : '🔇 Sound OFF'}</button>
                 ${!IS_VIEW_ONLY && !m.isTest ? `<button type="button" id="btnEditLiveMatchInfo" class="px-1.5 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="Change Theme, Stage, Overs or Commentators">🎨/🎙️</button>` : ''}
                 <span class="tabular-nums">CRR: <b class="text-white">${crr}</b></span>
               </div>
@@ -3700,7 +3955,32 @@
                 </div>
                 <div class="text-[11px] text-white/80 mt-1 flex items-center gap-1.5 flex-wrap">
                   <span>vs ${escapeHtml(bowlTeam.name)}</span>
-                  ${ppStats.active ? `<span class="pp-badge">P • POWERPLAY (${ppStats.ppOv} ov)</span>` : ''}
+                  ${IS_VIEW_ONLY
+                    ? (ppStats.ppOv > 0 ? `<span class="pp-badge">${ppStats.active ? `P • POWERPLAY (${ppStats.ppOv} ov)` : `P • PP DONE (${ppStats.ppOv} ov)`}</span>` : `<span class="pp-btn is-off cursor-default">PP: OFF</span>`)
+                    : `<div class="pp-wrap">
+                        <button type="button" id="btnPpDropdown" class="pp-btn ${ppStats.ppOv === 0 ? 'is-off' : ''}" aria-expanded="${ppDropdownOpen ? 'true' : 'false'}">
+                          <span>${ppStats.ppOv === 0 ? 'PP: OFF' : (ppStats.active ? `P • POWERPLAY (${ppStats.ppOv} ov)` : `P • PP DONE (${ppStats.ppOv} ov)`)}</span>
+                          <span>▾</span>
+                        </button>
+                        <div id="ppDropdownMenu" class="pp-dd ${ppDropdownOpen ? 'is-open' : ''}">
+                          <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
+                            <span>Powerplay ওভার</span>
+                            <span>মোট ${matchOvers} ov</span>
+                          </div>
+                          <button type="button" data-pp-set="auto" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold ${!ppStats.isManual ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}">
+                            <span>Auto (ডিফল্ট রুল)</span>
+                            <span>${ppStats.autoOv} ov</span>
+                          </button>
+                          <div class="border-t border-slate-200 pt-1 flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
+                            <span>ম্যানুয়াল (1–${matchOvers} ov)</span>
+                            <span>${matchOvers}টি</span>
+                          </div>
+                          <div class="pp-dd-grid">
+                            ${Array.from({ length: matchOvers }, (_, i) => i + 1).map(n => `<button type="button" data-pp-set="${n}" class="py-1.5 rounded-lg text-[11px] font-extrabold ${ppStats.isManual && ppStats.ppOv === n ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}">${n} ov</button>`).join('')}
+                          </div>
+                          <button type="button" data-pp-set="0" class="w-full py-1.5 rounded-lg text-[11px] font-bold ${ppStats.isManual && ppStats.ppOv === 0 ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}">0 ওভার (Powerplay বন্ধ)</button>
+                        </div>
+                      </div>`}
                 </div>
               </div>
               <div class="text-right shrink-0">
@@ -3714,9 +3994,9 @@
               ${(() => {
                 const ps = computePartnerships(inn);
                 const cur = ps[ps.length - 1];
-                return cur ? `<span>🤝 Partnership: <b class="text-white tabular-nums">${cur.runs} (${cur.balls})</b></span>` : '<span></span>';
+                return cur ? `<button type="button" id="btnJumpPartnerships" class="hover:underline text-left">🤝 Partnership: <b class="text-white tabular-nums">${cur.runs} (${cur.balls})</b></button>` : '<span></span>';
               })()}
-              <span class="text-amber-200 tabular-nums">${inn.legalBalls > 0 ? `PP: ${ppStats.runs}/${ppStats.wkts} • ` : ''}${m.currentInningsIndex === 0 && inn.legalBalls > 0 ? `Proj: ~${Math.round((inn.runs * 6 / inn.legalBalls) * matchOvers)} • ` : ''}Ext: ${inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb}</span>
+              <span class="text-amber-200 tabular-nums">${ppStats.ppOv === 0 ? 'PP: Off • ' : (inn.legalBalls > 0 ? `PP: ${ppStats.runs}/${ppStats.wkts} • ` : '')}${m.currentInningsIndex === 0 && inn.legalBalls > 0 ? `Proj: ~${Math.round((inn.runs * 6 / inn.legalBalls) * matchOvers)} • ` : ''}Ext: ${inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb}</span>
             </div>
             ${(() => {
               const fow = computeFallOfWickets(inn);
@@ -3770,7 +4050,7 @@
               </div>
               <button type="button" id="btnEditBowler" ${IS_VIEW_ONLY ? 'disabled' : ''} class="cel-row ${celCls(false, false, bIsWkt)} w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-100'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">Bowl</span>
+                  <span class="inline-flex items-center justify-center shrink-0" title="Bowling">${GREEN_TENNIS_BALL_SVG}</span>
                   <div class="min-w-0 flex flex-col gap-0.5">
                     <span class="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1">${escapeHtml(inn.bowler)}${roleBadgeHtml(bowlTeam, inn.bowler)}${celIcon(false, false, bIsWkt)}</span>
                     ${celPill(false, false, bIsWkt)}
@@ -3831,12 +4111,19 @@
 
           ${(!IS_VIEW_ONLY && inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? (() => {
             const nextOvNum = Math.floor(inn.legalBalls / 6) + 1;
+            const maxBwOv = getMaxOversPerBowler(m);
             const pool = Array.from(new Set([...(bowlTeam.players || []), ...Object.keys(inn.bowlingStats || {})]));
             const selVal = inn._draftSelBowler || '';
             const editVal = (typeof inn._draftEditBowler === 'string') ? inn._draftEditBowler : '';
             const opts = [
-              `<option value="">-- ড্রপডাউন থেকে বোলার বেছে নাও --</option>`,
-              ...pool.map(name => `<option value="${escapeHtml(name)}" ${selVal === name ? 'selected' : ''}>${escapeHtml(name)}${name === inn.bowler ? ' (আগের ওভার)' : ''}</option>`)
+              `<option value="">-- ড্রপডাউন থেকে বোলার বেছে নাও (Max ${maxBwOv} ov) --</option>`,
+              ...pool.map(name => {
+                const st = inn.bowlingStats && inn.bowlingStats[name];
+                const bowledOv = st ? Math.floor((st.legalBalls || 0) / 6) : 0;
+                const maxed = bowledOv >= maxBwOv;
+                const suffix = maxed ? ` — MAX ${bowledOv}/${maxBwOv} ov` : (name === inn.bowler ? ' (আগের ওভার)' : (bowledOv > 0 ? ` (${bowledOv}/${maxBwOv} ov)` : ''));
+                return `<option value="${escapeHtml(name)}" ${selVal === name ? 'selected' : ''} ${maxed ? 'disabled' : ''}>${escapeHtml(name)}${suffix}</option>`;
+              })
             ].join('');
             return `
               <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 shadow-md space-y-2.5">
@@ -4386,6 +4673,12 @@
               if (!m || !inn) return;
               const finalName = (inn._draftEditBowler || (inpInline ? inpInline.value : '') || '').trim();
               if (!finalName) return;
+              const maxBwOv = getMaxOversPerBowler(m);
+              const existingBwSt = inn.bowlingStats && inn.bowlingStats[finalName];
+              if (existingBwSt && Math.floor((existingBwSt.legalBalls || 0) / 6) >= maxBwOv) {
+                showToast(`${finalName} already bowled max ${maxBwOv} over(s)!`);
+                return;
+              }
               const oldName = inn._draftSelBowler || '';
               if (oldName && finalName !== oldName) {
                 renamePlayerEverywhere(inn.bowlingTeamId, oldName, finalName, inn);
@@ -4406,6 +4699,50 @@
               }
             });
           }
+          const btnSound = document.getElementById('btnToggleSound');
+          if (btnSound) btnSound.addEventListener('click', () => {
+            state.settings.soundEffects = !state.settings.soundEffects;
+            saveState(); render();
+            showToast(state.settings.soundEffects ? 'Sound ON 🔊' : 'Sound OFF 🔇');
+          });
+          const btnPp = document.getElementById('btnPpDropdown');
+          if (btnPp) btnPp.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ppDropdownOpen = !ppDropdownOpen;
+            render();
+          });
+          document.querySelectorAll('[data-pp-set]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const m = getMatchById(state.activeMatchId);
+              if (!m) return;
+              const val = btn.getAttribute('data-pp-set');
+              m.ppOvers = val === 'auto' ? null : parseInt(val, 10);
+              ppDropdownOpen = false;
+              saveState(); render();
+              showToast(val === 'auto' ? 'Powerplay set to Auto' : (val === '0' ? 'Powerplay turned OFF' : `Powerplay set to ${val} over(s)`));
+            });
+          });
+          const btnJumpP = document.getElementById('btnJumpPartnerships');
+          if (btnJumpP) btnJumpP.addEventListener('click', () => {
+            const m = getMatchById(state.activeMatchId);
+            state.showFullScorecard = true;
+            state.scorecardTab = 'partnerships';
+            state.partInnIdx = m ? m.currentInningsIndex : 0;
+            saveState(); render();
+          });
+          document.querySelectorAll('[data-sc-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.scorecardTab = btn.getAttribute('data-sc-tab');
+              saveState(); render();
+            });
+          });
+          document.querySelectorAll('[data-part-inn]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.partInnIdx = parseInt(btn.getAttribute('data-part-inn'), 10);
+              saveState(); render();
+            });
+          });
           const btnExitTest = document.getElementById('btnExitTest');
           if (btnExitTest) btnExitTest.addEventListener('click', () => {
             state.activeTab = 'fixtures';
@@ -4705,6 +5042,13 @@
             </ol>
             <button type="button" onclick="window._closeModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Got it!</button>
           `);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (ppDropdownOpen && !e.target.closest('.pp-wrap')) {
+          ppDropdownOpen = false;
+          render();
         }
       });
 
