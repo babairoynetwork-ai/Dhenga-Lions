@@ -105,7 +105,7 @@
 
   <!-- Bottom Navigation (Mobile-First) -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+    <div id="bottomNavGrid" class="max-w-3xl mx-auto grid grid-cols-4 h-16">
       <button type="button" data-tab="fixtures" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
         <span>Matches</span>
@@ -318,9 +318,12 @@
             const keepFb = state.settings?.firebaseUrl || URL_DB;
             state = data;
             if (IS_VIEW_ONLY) {
-              state.activeTab = keepTab || state.activeTab;
+              const allowed = ['scorer', 'table'];
+              if (allowed.includes(keepTab)) state.activeTab = keepTab;
+              else state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
               state.showFullScorecard = keepCard;
               state.showAllOvers = keepOvers;
+              state.pointsViewMode = 'main';
             }
             if (keepFb && state.settings) state.settings.firebaseUrl = keepFb;
             render();
@@ -2391,9 +2394,24 @@
         if (lvb) lvb.classList.toggle('hidden', !IS_VIEW_ONLY);
         const setBtn = document.getElementById('btnOpenSettings');
         if (setBtn) setBtn.classList.toggle('hidden', IS_VIEW_ONLY);
+        const navGrid = document.getElementById('bottomNavGrid');
+        if (navGrid) {
+          navGrid.classList.toggle('grid-cols-2', IS_VIEW_ONLY);
+          navGrid.classList.toggle('grid-cols-4', !IS_VIEW_ONLY);
+        }
+        if (IS_VIEW_ONLY && state.activeTab !== 'scorer' && state.activeTab !== 'table') {
+          state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
+        }
 
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const tab = btn.getAttribute('data-tab');
+          if (IS_VIEW_ONLY && (tab === 'fixtures' || tab === 'teams')) {
+            btn.classList.add('hidden');
+            return;
+          }
+          btn.classList.remove('hidden');
+          const lbl = btn.querySelector('span');
+          if (lbl && tab === 'table') lbl.textContent = IS_VIEW_ONLY ? 'Points & Report' : 'Points';
           if (tab === state.activeTab) {
             btn.className = 'nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-emerald-700 bg-emerald-50/70 border-t-2 border-emerald-600 transition';
           } else {
@@ -2558,13 +2576,13 @@
                 <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
               </div>
               <h2 class="text-lg font-black text-slate-900 mb-1">No Active Live Match</h2>
-              <p class="text-xs text-slate-500 mb-4">Pick a match from the schedule or start the next match right away.</p>
-              ${next && next.status !== 'completed' ? `
+              <p class="text-xs text-slate-500 mb-4">${IS_VIEW_ONLY ? 'Live match score will appear here automatically. You can view completed match reports & standings in Points & Report.' : 'Pick a match from the schedule or start the next match right away.'}</p>
+              ${(!IS_VIEW_ONLY && next && next.status !== 'completed') ? `
                 <button type="button" id="btnQuickStartNext" data-id="${next.id}" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold mb-2">
                   Start Match #${next.number}: ${escapeHtml(tA.short)} vs ${escapeHtml(tB.short)}
                 </button>
               ` : ''}
-              <button type="button" id="btnGoFixtures" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">View All Matches</button>
+              <button type="button" id="${IS_VIEW_ONLY ? 'btnGoPointsVO' : 'btnGoFixtures'}" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">${IS_VIEW_ONLY ? 'View Points & Match Reports' : 'View All Matches'}</button>
             </div>
           `;
         }
@@ -2607,19 +2625,21 @@
           else if (b.kind === 'extra') cls = 'bg-purple-600 text-white';
           else if (b.kind === 'run') cls = 'bg-emerald-600 text-white';
           const fhRing = b.freeHit ? 'ring-2 ring-amber-400 ring-offset-1' : '';
-          return `<button type="button" data-edit-ball="${idx}" title="Tap to edit ball${b.freeHit ? ' (Free Hit)' : ''}" class="min-w-[32px] h-7 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 active:scale-95 transition ${cls} ${fhRing}">${escapeHtml(b.label)}${b.freeHit ? '★' : ''}</button>`;
+          return IS_VIEW_ONLY
+            ? `<span class="min-w-[32px] h-7 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ${cls} ${fhRing}">${escapeHtml(b.label)}${b.freeHit ? '★' : ''}</span>`
+            : `<button type="button" data-edit-ball="${idx}" title="Tap to edit ball${b.freeHit ? ' (Free Hit)' : ''}" class="min-w-[32px] h-7 px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 cursor-pointer hover:opacity-85 active:scale-95 transition ${cls} ${fhRing}">${escapeHtml(b.label)}${b.freeHit ? '★' : ''}</button>`;
         }).join('') || `<span class="text-xs text-slate-400 italic">Waiting for first ball...</span>`;
 
         const disabledAttr = (m.status === 'completed' || inn.isCompleted) ? 'disabled opacity-45 pointer-events-none' : '';
 
         // Full scorecard collapsible section
         let scorecardHtml = '';
-        if (state.showFullScorecard) {
+        if (state.showFullScorecard || IS_VIEW_ONLY) {
           scorecardHtml = m.innings.map((ix, iIdx) => {
             const bt = getTeam(ix.battingTeamId);
             const batRows = Object.entries(ix.battingStats || {}).map(([name, st]) => `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800"><button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal">${escapeHtml(st.outText)}</div></td>
+                <td class="py-1.5 pr-2 font-semibold text-slate-800">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.battingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bt, name)}<div class="text-[10px] text-slate-400 font-normal">${escapeHtml(st.outText)}</div></td>
                 <td class="py-1.5 px-1 text-right font-extrabold tabular-nums">${st.runs}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.balls}</td>
                 <td class="py-1.5 px-1 text-right text-slate-500 tabular-nums">${st.fours}</td>
@@ -2629,7 +2649,7 @@
             const bwt = getTeam(ix.bowlingTeamId);
             const bowlRows = Object.entries(ix.bowlingStats || {}).map(([name, st]) => `
               <tr class="border-t border-slate-100">
-                <td class="py-1.5 pr-2 font-semibold text-slate-800"><button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>${roleBadgeHtml(bwt, name)}</td>
+                <td class="py-1.5 pr-2 font-semibold text-slate-800">${IS_VIEW_ONLY ? `<span>${escapeHtml(name)}</span>` : `<button type="button" data-sc-rename="${escapeHtml(name)}" data-sc-team="${ix.bowlingTeamId}" data-sc-inn="${iIdx}" class="text-left hover:text-emerald-700 underline decoration-dotted">${escapeHtml(name)}</button>`}${roleBadgeHtml(bwt, name)}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${formatOvers(st.legalBalls)}</td>
                 <td class="py-1.5 px-1 text-right text-slate-600 tabular-nums">${st.runs}</td>
                 <td class="py-1.5 px-1 text-right font-extrabold text-emerald-700 tabular-nums">${st.wickets}</td>
@@ -2668,10 +2688,10 @@
           ${m.isTest ? `
             <div class="bg-indigo-600 text-white rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shadow-sm">
               <span class="text-[11px] font-extrabold">🧪 TEST MODE (${matchOvers} ov) — Main table safe</span>
-              <div class="flex items-center gap-1.5 shrink-0">
+              ${IS_VIEW_ONLY ? '' : `<div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" id="btnRestartTest" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[10px] font-extrabold">Reset Test</button>
                 <button type="button" id="btnExitTest" class="px-2.5 py-1 rounded-lg bg-white text-indigo-800 text-[10px] font-extrabold">Exit</button>
-              </div>
+              </div>`}
             </div>
           ` : ''}
           <!-- Live Score Header Card -->
@@ -2690,7 +2710,9 @@
               </div>
               <div class="text-right shrink-0">
                 <div class="text-4xl sm:text-5xl font-black tabular-nums leading-none">${inn.runs}<span class="text-emerald-200 text-2xl">/${inn.wickets}</span></div>
-                <button type="button" id="btnEditLiveOvers" class="text-xs font-bold text-emerald-100 tabular-nums mt-1 underline decoration-dotted hover:text-white" title="Change match overs (weather override)">${formatOvers(inn.legalBalls)} / ${matchOvers}.0 ov${IS_VIEW_ONLY ? '' : ' ✏️'}</button>
+                ${IS_VIEW_ONLY
+                  ? `<div class="text-xs font-bold text-emerald-100 tabular-nums mt-1">${formatOvers(inn.legalBalls)} / ${matchOvers}.0 ov</div>`
+                  : `<button type="button" id="btnEditLiveOvers" class="text-xs font-bold text-emerald-100 tabular-nums mt-1 underline decoration-dotted hover:text-white" title="Change match overs (weather override)">${formatOvers(inn.legalBalls)} / ${matchOvers}.0 ov ✏️</button>`}
               </div>
             </div>
             <div class="mt-2.5 flex items-center justify-between text-[11px] font-bold text-emerald-100 border-t border-white/15 pt-2">
@@ -2707,21 +2729,21 @@
           <!-- Active Batsmen & Bowler Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="grid grid-cols-1 divide-y divide-slate-100">
-              <button type="button" id="btnEditStriker" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-slate-50 text-left">
+              <button type="button" id="btnEditStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2.5 flex items-center justify-between ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-50'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                   <span class="text-sm font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.striker)} *${roleBadgeHtml(batTeam, inn.striker)}</span>
                 </div>
                 <span class="text-xs font-bold tabular-nums text-slate-800 ml-2">${strikerSt.runs} <span class="text-slate-400 font-semibold">(${strikerSt.balls})</span> • SR ${calcStrikeRate(strikerSt.runs, strikerSt.balls)}</span>
               </button>
-              <button type="button" id="btnEditNonStriker" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-slate-50 text-left">
+              <button type="button" id="btnEditNonStriker" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2 flex items-center justify-between ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-50'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
                   <span class="text-sm font-semibold text-slate-700 truncate flex items-center">${escapeHtml(inn.nonStriker)}${roleBadgeHtml(batTeam, inn.nonStriker)}</span>
                 </div>
                 <span class="text-xs font-semibold tabular-nums text-slate-600 ml-2">${nonStrikerSt.runs} <span class="text-slate-400">(${nonStrikerSt.balls})</span> • SR ${calcStrikeRate(nonStrikerSt.runs, nonStrikerSt.balls)}</span>
               </button>
-              <button type="button" id="btnEditBowler" class="w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 hover:bg-slate-100 text-left">
+              <button type="button" id="btnEditBowler" ${IS_VIEW_ONLY ? 'disabled' : ''} class="w-full px-3.5 py-2 flex items-center justify-between bg-slate-50/70 ${IS_VIEW_ONLY ? 'cursor-default' : 'hover:bg-slate-100'} text-left">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Bowl</span>
                   <span class="text-xs font-extrabold text-slate-900 truncate flex items-center">${escapeHtml(inn.bowler)}${roleBadgeHtml(bowlTeam, inn.bowler)}</span>
@@ -2756,7 +2778,9 @@
                   else if (b.kind === 'six') cls = 'bg-amber-500 text-white';
                   else if (b.kind === 'extra') cls = 'bg-purple-600 text-white';
                   else if (b.kind === 'run') cls = 'bg-emerald-600 text-white';
-                  return `<button type="button" data-edit-ball="${idx}" class="min-w-[26px] h-6 px-1.5 rounded-full text-[10px] font-extrabold ${cls}">${escapeHtml(b.label)}</button>`;
+                  return IS_VIEW_ONLY
+                    ? `<span class="min-w-[26px] h-6 px-1.5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${cls}">${escapeHtml(b.label)}</span>`
+                    : `<button type="button" data-edit-ball="${idx}" class="min-w-[26px] h-6 px-1.5 rounded-full text-[10px] font-extrabold ${cls}">${escapeHtml(b.label)}</button>`;
                 }).join('');
                 return `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar"><span class="text-[10px] font-bold text-slate-500 shrink-0 w-16">Ov ${ov+1} (${ovR}r)</span><div class="flex items-center gap-1">${pills}</div><span class="text-[10px] text-slate-400 shrink-0 ml-auto">${escapeHtml(ovBw)}</span></div>`;
               }).join('')}</div>` : '<div class="text-[11px] text-slate-400 pt-1">No previous overs yet.</div>';
@@ -2776,7 +2800,7 @@
             </div>
           ` : ''}
 
-          ${(inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? `
+          ${(!IS_VIEW_ONLY && inn.awaitingNextOver && !inn.isCompleted && m.status !== 'completed') ? `
             <button type="button" id="btnInlineStartNextOver" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md">
               Start Over ${Math.floor(inn.legalBalls / 6) + 1} (Select Bowler) &rarr;
             </button>
@@ -2812,10 +2836,13 @@
             </div>
           </div>
 
-          <div class="flex gap-2">
+          ${IS_VIEW_ONLY ? `
+            ${m.status === 'completed' ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center"><div class="text-xs font-black text-emerald-800">${escapeHtml(m.resultText)}</div>${m.motmName ? `<div class="text-[11px] font-bold text-amber-800 mt-1">🏅 MOTM: ${escapeHtml(m.motmName)}</div>` : ''}</div>` : ''}
+            <div class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide pt-1">📋 Full Scorecard & Match Report</div>
+          ` : `<div class="flex gap-2">
             <button type="button" id="btnBatSquad" class="flex-1 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm">✏️ ${escapeHtml(batTeam.short)} Squad / +Player</button>
             <button type="button" id="btnBowlSquad" class="flex-1 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700 shadow-sm">✏️ ${escapeHtml(bowlTeam.short)} Squad / +Player</button>
-          </div>
+          </div>`}
           ${scorecardHtml}
         `;
       }
@@ -2887,10 +2914,10 @@
             <button type="button" id="btnCopyTable" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">Share</button>
           </div>
 
-          <div class="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
+          ${IS_VIEW_ONLY ? '' : `<div class="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
             <button type="button" id="btnPvMain" class="py-2 rounded-lg text-xs font-extrabold transition ${pvMode==='main' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600'}">🏆 Main League</button>
             <button type="button" id="btnPvTest" class="py-2 rounded-lg text-xs font-extrabold transition ${pvMode==='test' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'}">🧪 Test Match</button>
-          </div>
+          </div>`}
 
           ${pvMode==='test' && !state.testMatch ? `
             <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
@@ -2952,9 +2979,29 @@
             `).join('') : '<div class="text-xs text-slate-500 py-2">Score a live match to calculate MVP points.</div>'}
           </div>
 
-          <button type="button" id="btnShareLiveSpectator" class="w-full py-3 rounded-2xl pitch-gradient text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2">
-            📡 Share Live View-Only Link (WhatsApp)
-          </button>
+          ${(() => {
+            if (!IS_VIEW_ONLY) return `<button type="button" id="btnShareLiveSpectator" class="w-full py-3 rounded-2xl pitch-gradient text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2">📡 Share Live View-Only Link (WhatsApp)</button>`;
+            const reports = getAllMatchesIncludingFinal().filter(m => m.status === 'completed' || m.status === 'live');
+            if (!reports.length) return '';
+            const cards = reports.map(rm => {
+              const tA = getTeam(rm.teamAId), tB = getTeam(rm.teamBId);
+              const sA = rm.innings?.find(i => i.battingTeamId === tA.id);
+              const sB = rm.innings?.find(i => i.battingTeamId === tB.id);
+              const scoreTxtA = sA ? `${sA.runs}/${sA.wickets} (${formatOvers(sA.legalBalls)})` : (rm.manualSummary ? `${rm.manualSummary.runsA}/${rm.manualSummary.wktsA}` : '-');
+              const scoreTxtB = sB ? `${sB.runs}/${sB.wickets} (${formatOvers(sB.legalBalls)})` : (rm.manualSummary ? `${rm.manualSummary.runsB}/${rm.manualSummary.wktsB}` : '-');
+              return `<button type="button" data-vo-report="${rm.id}" class="w-full text-left bg-white rounded-2xl p-3 border border-slate-200 shadow-sm hover:border-emerald-400 transition">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase">${rm.stage==='Final'?'🏆 FINAL':'Match #'+rm.number}</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${rm.status==='live'?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${rm.status==='live'?'LIVE':'DONE'}</span>
+                </div>
+                <div class="flex justify-between text-xs font-bold text-slate-900"><span>${escapeHtml(tA.name)}</span><span class="tabular-nums">${scoreTxtA}</span></div>
+                <div class="flex justify-between text-xs font-bold text-slate-900 mt-0.5"><span>${escapeHtml(tB.name)}</span><span class="tabular-nums">${scoreTxtB}</span></div>
+                ${rm.resultText ? `<div class="text-[11px] font-bold text-emerald-700 mt-1.5">${escapeHtml(rm.resultText)}</div>` : ''}
+                ${rm.innings?.length ? `<div class="text-[10px] font-bold text-slate-400 mt-1">Tap to view full scorecard &rarr;</div>` : ''}
+              </button>`;
+            }).join('');
+            return `<div class="space-y-2 pt-1"><div class="text-xs font-black text-slate-900 uppercase tracking-wide">📋 Match Reports</div>${cards}</div>`;
+          })()}
         `;
       }
 
@@ -3231,15 +3278,19 @@
             state.showFullScorecard = !state.showFullScorecard;
             saveState(); render();
           });
-          const eS = document.getElementById('btnEditStriker');
-          if (eS) eS.addEventListener('click', () => openEditBatterModal('striker'));
-          const eN = document.getElementById('btnEditNonStriker');
-          if (eN) eN.addEventListener('click', () => openEditBatterModal('nonStriker'));
-          const eB = document.getElementById('btnEditBowler');
-          if (eB) eB.addEventListener('click', () => {
-            const m = getMatchById(state.activeMatchId);
-            if (m) openNewBowlerModal(m, false);
-          });
+          const btnGoPtsVO = document.getElementById('btnGoPointsVO');
+          if (btnGoPtsVO) btnGoPtsVO.addEventListener('click', () => { state.activeTab = 'table'; render(); });
+          if (!IS_VIEW_ONLY) {
+            const eS = document.getElementById('btnEditStriker');
+            if (eS) eS.addEventListener('click', () => openEditBatterModal('striker'));
+            const eN = document.getElementById('btnEditNonStriker');
+            if (eN) eN.addEventListener('click', () => openEditBatterModal('nonStriker'));
+            const eB = document.getElementById('btnEditBowler');
+            if (eB) eB.addEventListener('click', () => {
+              const m = getMatchById(state.activeMatchId);
+              if (m) openNewBowlerModal(m, false);
+            });
+          }
           const btnBatSq = document.getElementById('btnBatSquad');
           if (btnBatSq) btnBatSq.addEventListener('click', () => {
             const m = getMatchById(state.activeMatchId);
@@ -3252,16 +3303,18 @@
             const inn = getCurrentInnings(m);
             if (inn) openEditTeamModal(inn.bowlingTeamId);
           });
-          document.querySelectorAll('[data-edit-ball]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              openEditBallModal(parseInt(btn.getAttribute('data-edit-ball'), 10));
+          if (!IS_VIEW_ONLY) {
+            document.querySelectorAll('[data-edit-ball]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                openEditBallModal(parseInt(btn.getAttribute('data-edit-ball'), 10));
+              });
             });
-          });
-          document.querySelectorAll('[data-sc-rename]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              openRenameScorecardPlayerModal(btn.getAttribute('data-sc-team'), btn.getAttribute('data-sc-rename'), parseInt(btn.getAttribute('data-sc-inn'), 10));
+            document.querySelectorAll('[data-sc-rename]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                openRenameScorecardPlayerModal(btn.getAttribute('data-sc-team'), btn.getAttribute('data-sc-rename'), parseInt(btn.getAttribute('data-sc-inn'), 10));
+              });
             });
-          });
+          }
           const bsc = document.getElementById('btnShareCompleted');
           if (bsc) bsc.addEventListener('click', () => {
             const m = getMatchById(state.activeMatchId);
@@ -3270,6 +3323,20 @@
         }
 
         if (state.activeTab === 'table') {
+          document.querySelectorAll('[data-vo-report]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const mid = btn.getAttribute('data-vo-report');
+              const rm = getMatchById(mid);
+              if (rm && rm.innings && rm.innings.length) {
+                state.activeMatchId = mid;
+                state.activeTab = 'scorer';
+                state.showFullScorecard = true;
+                render();
+              } else if (rm) {
+                openMatchSummaryModal(rm);
+              }
+            });
+          });
           const btnMain = document.getElementById('btnPvMain');
           const btnTest = document.getElementById('btnPvTest');
           const btnStartT = document.getElementById('btnGoStartTestFromTable');
@@ -3383,6 +3450,8 @@
 
       // Initial render + View-Only polling + WakeLock
       if (IS_VIEW_ONLY) {
+        state.activeTab = 'scorer';
+        state.showFullScorecard = true;
         pullStateFromFirebase();
         setInterval(pullStateFromFirebase, 5000);
       } else if (state.settings && state.settings.wakeLock) {
