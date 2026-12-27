@@ -841,13 +841,48 @@
         if (ico) ico.classList.toggle('dl-spin', status === 'syncing');
       }
 
+      function encodeFbKey(k) {
+        return String(k)
+          .replace(/__FB_PCT__/g, '__FB_PCT____FB_PCT__')
+          .replace(/\./g, '__FB_DOT__')
+          .replace(/#/g, '__FB_HASH__')
+          .replace(/\$/g, '__FB_DLR__')
+          .replace(/\[/g, '__FB_LB__')
+          .replace(/\]/g, '__FB_RB__')
+          .replace(/\//g, '__FB_SL__');
+      }
+
+      function decodeFbKey(k) {
+        return String(k)
+          .replace(/__FB_SL__/g, '/')
+          .replace(/__FB_RB__/g, ']')
+          .replace(/__FB_LB__/g, '[')
+          .replace(/__FB_DLR__/g, '$')
+          .replace(/__FB_HASH__/g, '#')
+          .replace(/__FB_DOT__/g, '.')
+          .replace(/__FB_PCT____FB_PCT__/g, '__FB_PCT__');
+      }
+
+      function transformFirebaseKeys(node, fn) {
+        if (Array.isArray(node)) return node.map(item => transformFirebaseKeys(item, fn));
+        if (node && typeof node === 'object') {
+          const out = {};
+          Object.keys(node).forEach(k => {
+            out[fn(k)] = transformFirebaseKeys(node[k], fn);
+          });
+          return out;
+        }
+        return node;
+      }
+
       function buildCloudPayload() {
         // Strip plaintext Admin PIN so it stays strictly local on the scorer's phone
         const copy = JSON.parse(JSON.stringify(state));
         if (copy && copy.settings && Object.prototype.hasOwnProperty.call(copy.settings, 'adminPin')) {
           delete copy.settings.adminPin;
         }
-        return copy;
+        // Firebase RTDB forbids . # $ [ ] / in object keys (e.g. player "K. NAVEEN")
+        return transformFirebaseKeys(copy, encodeFbKey);
       }
 
       let lastCloudError = '';
@@ -865,10 +900,14 @@
             body: JSON.stringify(buildCloudPayload())
           }).then(res => {
             if (!res.ok) {
-              const hint = (res.status === 401 || res.status === 403) ? ' (Rules অনুমতি নেই)'
-                : res.status === 404 ? ' (URL ভুল)'
-                : res.status === 413 ? ' (ডাটা খুব বড়)' : '';
-              throw new Error('HTTP ' + res.status + hint);
+              return res.text().then(bodyTxt => {
+                const hint = (res.status === 401 || res.status === 403) ? ' (Rules অনুমতি নেই)'
+                  : res.status === 404 ? ' (URL ভুল)'
+                  : res.status === 413 ? ' (ডাটা খুব বড়)'
+                  : res.status === 400 ? ' (অবৈধ ডাটা/নাম)' : '';
+                const detail = bodyTxt ? ' — ' + bodyTxt.slice(0, 80).replace(/\s+/g, ' ') : '';
+                throw new Error('HTTP ' + res.status + hint + detail);
+              });
             }
             lastCloudError = '';
             updateCloudSyncUI('saved');
@@ -894,7 +933,8 @@
         try {
           const res = await fetch(ep, { cache: 'no-store' });
           if (!res.ok) return false;
-          const data = await res.json();
+          const rawData = await res.json();
+          const data = rawData ? transformFirebaseKeys(rawData, decodeFbKey) : rawData;
           if (data && Array.isArray(data.teams)) {
             // Firebase drops empty arrays ([]), so normalize missing matches/players/innings arrays
             if (!Array.isArray(data.matches)) data.matches = [];
