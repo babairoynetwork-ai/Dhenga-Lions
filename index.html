@@ -280,6 +280,29 @@
     .ipl-p-b1 { background: #2563eb; height: 100%; }
     .ipl-p-ex { background: #f59e0b; height: 100%; }
     .ipl-p-b2 { background: #93c5fd; height: 100%; }
+
+    /* --- v21 Sponsor Banner paired with Star Sports Slash --- */
+    .cel-wrap-v21 { display: flex; flex-direction: column; align-items: center; max-width: 96vw; pointer-events: none; }
+    .cel-sponsor-row { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.94); border: 1.5px solid rgba(251, 191, 36, 0.72); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
+    .cel-sponsor-card { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 14px; border-radius: 14px; background: linear-gradient(135deg, #0f172a, #1e293b); border: 1.5px solid rgba(251, 191, 36, 0.85); color: #fff; box-shadow: 0 12px 28px rgba(0,0,0,0.5); min-width: 240px; max-width: 340px; }
+    .cel-sponsor-tag { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(251, 191, 36, 0.85); color: #fde68a; font-size: 9px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; }
+    .cel-sp-logo { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.25); background: #fff; }
+    .cel-sp-mono { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .cel-sp-logo-lg { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1.5px solid rgba(251,191,36,0.7); background: #fff; }
+    .cel-sp-mono-lg { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #f59e0b, #ec4899); color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    /* --- v21 Sub-Tab Pill Bar --- */
+    .v21-subtabs { display: grid; gap: 4px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 5px; box-shadow: 0 1px 4px rgba(15,23,42,0.05); }
+    .v21-subtab-btn { padding: 7px 6px; border-radius: 10px; font-size: 11px; font-weight: 800; transition: all 0.15s; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .v21-subtab-active { background: #0f172a; color: #fff; box-shadow: 0 2px 6px rgba(15,23,42,0.2); }
+    .v21-subtab-idle { color: #475569; }
+    .v21-subtab-idle:hover { background: #f1f5f9; color: #0f172a; }
+    /* --- v21 Wagon Wheel sector --- */
+    .ww-sector { cursor: pointer; transition: opacity 0.15s, transform 0.15s; }
+    .ww-sector:hover { opacity: 0.9; }
+    /* --- v21 Sync status pill --- */
+    .vo-sync-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.2px; }
+    .vo-sync-live { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .vo-sync-warn { background: rgba(245, 158, 11, 0.25); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.55); }
   </style>
 </head>
 <body data-dl-theme="crimson" class="min-h-screen antialiased">
@@ -292,11 +315,15 @@
         <div class="min-w-0 leading-tight">
           <h1 id="headerTitle" class="text-sm sm:text-base font-black tracking-wide leading-tight text-amber-300">DHENGA LIONS</h1>
           <p id="headerTitleSub" class="text-[11px] font-bold text-white leading-tight break-words">Challenging Cup 2026-27</p>
-          <p id="headerSubtitle" class="text-[10.5px] text-white/75 font-medium truncate mt-0.5">Cricket Cup • 8 Overs</p>
+          <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+            <p id="headerSubtitle" class="text-[10.5px] text-white/75 font-medium truncate">Cricket Cup • 8 Overs</p>
+            <button id="btnTournamentSwitch" type="button" class="px-1.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 border border-amber-300/50 text-amber-200 text-[9.5px] font-black transition shrink-0" title="Switch Tournament / Archive">Switch ▾</button>
+          </div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <span id="liveViewBadge" class="hidden px-2 py-1 rounded-full bg-red-500 text-white text-[10px] font-black uppercase tracking-wide animate-pulse">LIVE VIEW</span>
+        <span id="voSyncTimestamp" class="hidden vo-sync-pill vo-sync-live" title="Last cloud sync">● Live</span>
         <button id="btnCloudUpload" type="button" class="relative px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition flex items-center justify-center" title="Upload Score to Cloud (Admin Only)">
           <svg id="cloudUploadIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="m16 16-4-4-4 4"></path></svg>
           <span id="cloudSyncDot" class="cloud-sync-dot" aria-hidden="true"></span>
@@ -356,11 +383,11 @@
       </button>
       <button type="button" data-tab="table" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"></path><path d="M3 9h18"></path><path d="M3 15h18"></path><path d="M9 3v18"></path></svg>
-        <span>Points</span>
+        <span>Stats</span>
       </button>
       <button type="button" data-tab="teams" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        <span>Teams/Toss</span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+        <span>Manage</span>
       </button>
     </div>
   </nav>
@@ -599,15 +626,24 @@
         };
         const cfg = map[evt.type];
         if (!cfg) { root.innerHTML = ''; return; }
+        const spCfg = (typeof getSponsorForEvent === 'function') ? getSponsorForEvent(evt.type) : null;
+        const spHtml = (typeof buildSponsorHtml === 'function' && spCfg && spCfg.enabled && spCfg.name) ? buildSponsorHtml(spCfg, evt.type) : '';
+        const isInlineTag = spCfg && spCfg.enabled && spCfg.name && spCfg.style === 'tag';
         root.innerHTML = `
-          <div class="ipl-cel-banner ${cfg.cls}">
-            <div class="cel-slash-num"><span>${cfg.num}</span></div>
-            <div class="cel-slash-body">
-              <div class="cel-slash-unskew">
-                <div class="cel-slash-title">${escapeHtml(cfg.title)}</div>
-                <div class="cel-slash-sub">${escapeHtml(cfg.sub)}</div>
+          <div class="cel-wrap-v21">
+            <div class="flex items-center">
+              <div class="ipl-cel-banner ${cfg.cls}">
+                <div class="cel-slash-num"><span>${cfg.num}</span></div>
+                <div class="cel-slash-body">
+                  <div class="cel-slash-unskew">
+                    <div class="cel-slash-title">${escapeHtml(cfg.title)}</div>
+                    <div class="cel-slash-sub">${escapeHtml(cfg.sub)}</div>
+                  </div>
+                </div>
               </div>
+              ${isInlineTag ? spHtml : ''}
             </div>
+            ${!isInlineTag ? spHtml : ''}
           </div>
         `;
       }
@@ -786,11 +822,54 @@
         }
       }
 
-      function getFirebaseEndpoint() {
-        let raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || DEFAULT_FIREBASE_URL || '').trim();
-        raw = raw.replace(/\/dhenga_lions_cup\.json$/i, '').replace(/\.json$/i, '').replace(/\/+$/, '');
+      const TOURNAMENTS_KEY = 'dl_tournaments_v21';
+      const SAFETY_SNAP_KEY = 'dl_safety_snapshot_v21';
+      const CLIENT_ID_KEY = 'dl_client_id_v21';
+      const URL_TID = (() => {
+        try { return (new URLSearchParams(location.search).get('tid') || '').trim(); } catch (e) { return ''; }
+      })();
+      let dlClientId = (() => {
+        try {
+          let cid = localStorage.getItem(CLIENT_ID_KEY);
+          if (!cid) { cid = 'sc_' + Math.random().toString(36).slice(2, 9); localStorage.setItem(CLIENT_ID_KEY, cid); }
+          return cid;
+        } catch (e) { return 'sc_local'; }
+      })();
+      let voLastSyncTs = 0;
+      let voSyncOk = true;
+      let voConflictPending = false;
+      let uiMatchesSub = 'fx';      // fx | archive
+      let uiStatsSub = 'table';     // table | nrr | awards | career
+      let uiManageSub = 'teams';    // teams | sponsors | settings | backup
+      let uiCareerQuery = '';
+      let uiNrrTeamId = '';
+      let uiNrrOppId = '';
+      let uiNrrTargetRuns = 80;
+      let uiNrrOvers = 8;
+      let uiSponsorDraftEvent = 'six';
+      let pendingShotZone = null;
+
+      function getFirebaseBase() {
+        let raw = ((state && state.settings && state.settings.firebaseUrl) || URL_DB || DEFAULT_FIREBASE_URL || '').trim();
+        raw = raw.replace(/\/tournaments\/[^/]+\.json$/i, '').replace(/\/dhenga_lions_cup\.json$/i, '').replace(/\.json$/i, '').replace(/\/+$/, '');
         if (!raw || !raw.startsWith('https://')) return '';
-        return `${raw}/dhenga_lions_cup.json`;
+        return raw;
+      }
+
+      function getActiveTournamentId() {
+        if (URL_TID) return URL_TID;
+        try {
+          const reg = loadTournamentRegistry();
+          return reg.activeId || 'default';
+        } catch (e) { return 'default'; }
+      }
+
+      function getFirebaseEndpoint(tidOverride) {
+        const base = getFirebaseBase();
+        if (!base) return '';
+        const tid = tidOverride || getActiveTournamentId();
+        if (!tid || tid === 'default') return `${base}/dhenga_lions_cup.json`;
+        return `${base}/tournaments/${encodeURIComponent(tid)}.json`;
       }
 
       const DL_LEAGUE_THEMES = {
@@ -881,43 +960,72 @@
         if (copy && copy.settings && Object.prototype.hasOwnProperty.call(copy.settings, 'adminPin')) {
           delete copy.settings.adminPin;
         }
+        copy._rev = state._rev || 1;
+        copy._updatedAt = state._updatedAt || Date.now();
+        copy._clientId = dlClientId;
         // Firebase RTDB forbids . # $ [ ] / in object keys (e.g. player "K. NAVEEN")
         return transformFirebaseKeys(copy, encodeFbKey);
       }
 
       let lastCloudError = '';
-      function pushStateToFirebase(immediate) {
+      function pushStateToFirebase(immediate, forceOverwrite) {
         if (IS_VIEW_ONLY) { lastCloudError = 'View-Only মোড — আপলোড বন্ধ'; return Promise.resolve(false); }
         if (!adminUnlocked) { lastCloudError = 'Admin PIN লক — আনলক করুন'; return Promise.resolve(false); }
         const ep = getFirebaseEndpoint();
         if (!ep) { lastCloudError = 'Firebase URL ভুল বা খালি'; return Promise.resolve(false); }
         clearTimeout(syncTimer);
-        const doPut = () => {
+        const doPut = async () => {
           updateCloudSyncUI('syncing');
-          return fetch(ep, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildCloudPayload())
-          }).then(res => {
+          // Dual-Scorer Overwrite Protection: check remote _rev before PUT (unless forceOverwrite)
+          if (!forceOverwrite && !voConflictPending) {
+            try {
+              const base = ep.replace(/\.json$/i, '');
+              const chk = await fetch(`${base}/_rev.json`, { cache: 'no-store' });
+              if (chk.ok) {
+                const remoteRev = await chk.json();
+                const localRev = state._rev || 0;
+                if (typeof remoteRev === 'number' && remoteRev > localRev) {
+                  const cidRes = await fetch(`${base}/_clientId.json`, { cache: 'no-store' });
+                  const remoteCid = cidRes.ok ? await cidRes.json() : '';
+                  if (remoteCid && remoteCid !== dlClientId) {
+                    voConflictPending = true;
+                    updateCloudSyncUI('error');
+                    openDualScorerConflictModal(remoteRev, localRev);
+                    return false;
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+          state._rev = (state._rev || 0) + 1;
+          state._updatedAt = Date.now();
+          state._clientId = dlClientId;
+          try {
+            const res = await fetch(ep, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(buildCloudPayload())
+            });
             if (!res.ok) {
-              return res.text().then(bodyTxt => {
-                const hint = (res.status === 401 || res.status === 403) ? ' (Rules অনুমতি নেই)'
-                  : res.status === 404 ? ' (URL ভুল)'
-                  : res.status === 413 ? ' (ডাটা খুব বড়)'
-                  : res.status === 400 ? ' (অবৈধ ডাটা/নাম)' : '';
-                const detail = bodyTxt ? ' — ' + bodyTxt.slice(0, 80).replace(/\s+/g, ' ') : '';
-                throw new Error('HTTP ' + res.status + hint + detail);
-              });
+              const bodyTxt = await res.text();
+              const hint = (res.status === 401 || res.status === 403) ? ' (Rules অনুমতি নেই)'
+                : res.status === 404 ? ' (URL ভুল)'
+                : res.status === 413 ? ' (ডাটা খুব বড়)'
+                : res.status === 400 ? ' (অবৈধ ডাটা/নাম)' : '';
+              const detail = bodyTxt ? ' — ' + bodyTxt.slice(0, 80).replace(/\s+/g, ' ') : '';
+              throw new Error('HTTP ' + res.status + hint + detail);
             }
             lastCloudError = '';
+            voConflictPending = false;
             updateCloudSyncUI('saved');
+            if (typeof syncActiveTournamentToRegistry === 'function') syncActiveTournamentToRegistry();
             return true;
-          }).catch(err => {
+          } catch (err) {
             const msg = (err && err.message) ? err.message : 'Network Error';
             lastCloudError = msg;
             updateCloudSyncUI('error');
             return false;
-          });
+          }
         };
         if (immediate) return doPut();
         return new Promise((resolve) => {
@@ -932,7 +1040,7 @@
         voPullInFlight = true;
         try {
           const res = await fetch(ep, { cache: 'no-store' });
-          if (!res.ok) return false;
+          if (!res.ok) { voSyncOk = false; updateVoSyncPill(); return false; }
           const rawData = await res.json();
           const data = rawData ? transformFirebaseKeys(rawData, decodeFbKey) : rawData;
           if (data && Array.isArray(data.teams)) {
@@ -956,8 +1064,11 @@
             if (state.settings && !state.settings.adminPin && keepPin) {
               state.settings.adminPin = keepPin;
             }
+            voLastSyncTs = Date.now();
+            voSyncOk = true;
+            updateVoSyncPill();
             if (IS_VIEW_ONLY) {
-              const allowed = ['scorer', 'table'];
+              const allowed = ['scorer', 'fixtures', 'table'];
               if (allowed.includes(keepTab)) state.activeTab = keepTab;
               else state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
               if (voUserPickedMatch && keepMatchId && getMatchById(keepMatchId)) {
@@ -974,7 +1085,7 @@
             render();
             return true;
           }
-        } catch (e) {}
+        } catch (e) { voSyncOk = false; updateVoSyncPill(); }
         finally {
           voPullInFlight = false;
         }
@@ -1032,11 +1143,13 @@
 
       function saveState() {
         if (IS_VIEW_ONLY) return;
+        state._updatedAt = Date.now();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // ignore storage quota errors
         }
+        if (typeof syncActiveTournamentToRegistry === 'function') syncActiveTournamentToRegistry();
         pushStateToFirebase();
       }
 
@@ -1926,7 +2039,8 @@
           wicket: !!opts.isWicket,
           wicketType: opts.isWicket ? (opts.wicketType || 'Caught') : null,
           fielder: opts.isWicket ? (opts.fielder || '') : '',
-          outPlayer
+          outPlayer,
+          shotZone: (typeof opts.shotZone === 'number') ? opts.shotZone : null
         });
 
         // Free Hit rule: No Ball grants Free Hit; Wide/No Ball keeps it alive; legal ball ends it
@@ -3892,22 +4006,34 @@
         applyActiveTheme(getMatchById(state.activeMatchId));
         const navGrid = document.getElementById('bottomNavGrid');
         if (navGrid) {
-          navGrid.classList.toggle('grid-cols-2', IS_VIEW_ONLY);
+          navGrid.classList.toggle('grid-cols-3', IS_VIEW_ONLY);
           navGrid.classList.toggle('grid-cols-4', !IS_VIEW_ONLY);
         }
-        if (IS_VIEW_ONLY && state.activeTab !== 'scorer' && state.activeTab !== 'table') {
+        if (IS_VIEW_ONLY && !['scorer', 'fixtures', 'table'].includes(state.activeTab)) {
           state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
         }
+        const swBtn = document.getElementById('btnTournamentSwitch');
+        if (swBtn) {
+          const activeReg = (typeof getActiveTournamentMeta === 'function') ? getActiveTournamentMeta() : null;
+          swBtn.textContent = activeReg && activeReg.status === 'archived' ? 'Archive ▾' : 'Switch ▾';
+          swBtn.classList.toggle('hidden', IS_VIEW_ONLY);
+        }
+        updateVoSyncPill();
 
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const tab = btn.getAttribute('data-tab');
-          if (IS_VIEW_ONLY && (tab === 'fixtures' || tab === 'teams')) {
+          if (IS_VIEW_ONLY && tab === 'teams') {
             btn.classList.add('hidden');
             return;
           }
           btn.classList.remove('hidden');
           const lbl = btn.querySelector('span');
-          if (lbl && tab === 'table') lbl.textContent = IS_VIEW_ONLY ? 'Points & Report' : 'Points';
+          if (lbl) {
+            if (tab === 'scorer') lbl.textContent = IS_VIEW_ONLY ? 'Live' : 'Live Score';
+            else if (tab === 'fixtures') lbl.textContent = 'Matches';
+            else if (tab === 'table') lbl.textContent = 'Stats';
+            else if (tab === 'teams') lbl.textContent = 'Manage';
+          }
           if (tab === state.activeTab) {
             btn.className = 'nav-tab dl-nav-active flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold border-t-2 transition';
           } else {
@@ -4180,14 +4306,15 @@
         // Compact 3-Tab Report Section: Scorecard | Partnerships | Charts
         let scorecardHtml = '';
         if (state.showFullScorecard || IS_VIEW_ONLY) {
-          const scTab = ['scorecard', 'partnerships', 'charts'].includes(state.scorecardTab) ? state.scorecardTab : 'scorecard';
+          const scTab = ['scorecard', 'partnerships', 'charts', 'photos'].includes(state.scorecardTab) ? state.scorecardTab : 'scorecard';
           const pInnIdx = (typeof state.partInnIdx === 'number' && m.innings[state.partInnIdx]) ? state.partInnIdx : Math.max(0, m.innings.length - 1);
 
           const tabBar = `
-            <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm grid grid-cols-3 gap-1">
-              <button type="button" data-sc-tab="scorecard" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='scorecard'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Scorecard</button>
-              <button type="button" data-sc-tab="partnerships" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='partnerships'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Partnerships</button>
-              <button type="button" data-sc-tab="charts" class="py-2 rounded-xl text-xs font-extrabold transition ${scTab==='charts'?'bg-slate-900 text-white shadow-sm':'text-slate-600 hover:bg-slate-100'}">Charts</button>
+            <div class="v21-subtabs grid-cols-4">
+              <button type="button" data-sc-tab="scorecard" class="v21-subtab-btn ${scTab==='scorecard'?'v21-subtab-active':'v21-subtab-idle'}">Scorecard</button>
+              <button type="button" data-sc-tab="partnerships" class="v21-subtab-btn ${scTab==='partnerships'?'v21-subtab-active':'v21-subtab-idle'}">Partners</button>
+              <button type="button" data-sc-tab="charts" class="v21-subtab-btn ${scTab==='charts'?'v21-subtab-active':'v21-subtab-idle'}">Charts/Wagon</button>
+              <button type="button" data-sc-tab="photos" class="v21-subtab-btn ${scTab==='photos'?'v21-subtab-active':'v21-subtab-idle'}">Photos</button>
             </div>
           `;
 
@@ -4271,7 +4398,7 @@
                   ${fow.length ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div><div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div></div>` : ''}
                   ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1.5 flex items-center justify-between"><span>🎙 Auto Commentary (Last 6 Balls)</span><span class="text-emerald-600">LIVE</span></div><div class="space-y-1.5">${recentComm}</div></div>` : ''}
                 </div>`;
-            }).join('') + ((m.status === 'completed' && m.motmName && m.motmTeamId) ? renderMotmReasonCardHtml(m) : '') + (formatUmpires(m) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-500 uppercase text-[10px]">Match Umpires</span><span class="font-extrabold text-slate-900 text-right">${escapeHtml(formatUmpires(m))}</span></div>` : '');
+            }).join('') + ((m.status === 'completed' && m.motmName && m.motmTeamId) ? renderMotmReasonCardHtml(m) : '') + (m.status === 'completed' ? renderFighterOfMatchHtml(m) : '') + (formatUmpires(m) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-500 uppercase text-[10px]">Match Umpires</span><span class="font-extrabold text-slate-900 text-right">${escapeHtml(formatUmpires(m))}</span></div>` : '');
           } else if (scTab === 'partnerships') {
             const selInn = m.innings[pInnIdx] || m.innings[0];
             const detParts = computeDetailedPartnerships(selInn);
@@ -4333,6 +4460,11 @@
               : '<div class="bg-white rounded-2xl p-4 border border-slate-200 text-center text-xs text-slate-400">Score at least 1 over to see charts.</div>';
           }
 
+          if (scTab === 'charts') {
+            tabBody += renderWagonWheelCardHtml(m.innings[pInnIdx] || inn);
+          } else if (scTab === 'photos') {
+            tabBody = renderMatchPhotosTabHtml(m);
+          }
           scorecardHtml = `<div class="space-y-3">${tabBar}${tabBody}</div>`;
         }
 
@@ -4596,6 +4728,10 @@
               <button type="button" id="btnSwapStrike" class="btn-press py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold ${disabledAttr}">⇄ Swap</button>
               <button type="button" id="btnEndInnings" class="btn-press py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold ${disabledAttr}">${m.currentInningsIndex===0?'End 1st':'Finish'}</button>
               <button type="button" id="btnToggleCard" class="btn-press py-2 rounded-xl bg-slate-900 text-white text-[11px] font-bold">${state.showFullScorecard?'Hide Card':'Scorecard'}</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 ${disabledAttr}">
+              <button type="button" id="btnChangeBowlerMid" class="btn-press py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-extrabold">🔁 Change Bowler</button>
+              <button type="button" id="btnPenaltyRuns" class="btn-press py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-extrabold">⚖️ Penalty (±5)</button>
             </div>
           </div>
 
@@ -4922,6 +5058,7 @@
           const btnClearAll = document.getElementById('btnClearAllMatches');
           if (btnClearAll) {
             btnClearAll.addEventListener('click', () => {
+              if (typeof createSafetySnapshot === 'function') createSafetySnapshot('Before Clear All');
               openModal(`
                 <h3 class="text-base font-extrabold text-red-600 mb-2">Clear All Matches?</h3>
                 <p class="text-xs text-slate-600 mb-4">সব ম্যাচ (Match #1–#${state.matches.length} ও Final) পুরোপুরি মুছে ফাঁকা হয়ে যাবে এবং Firebase-এও ক্লিয়ার হবে। টিমগুলো সেভ থাকবে।</p>
@@ -5513,6 +5650,1103 @@
           document.addEventListener('click', () => applyWakeLock(true), { once: true });
         }
       }
+
+      // ============================================================
+      // v21 FEATURES ENGINE
+      // ============================================================
+
+      const WW_ZONES = [
+        { id: 0, label: 'Straight', angle: -90 },
+        { id: 1, label: 'Long-On', angle: -45 },
+        { id: 2, label: 'Mid-Wkt', angle: 0 },
+        { id: 3, label: 'Sq. Leg', angle: 45 },
+        { id: 4, label: 'Fine Leg', angle: 90 },
+        { id: 5, label: '3rd Man', angle: 135 },
+        { id: 6, label: 'Point', angle: 180 },
+        { id: 7, label: 'Cover', angle: -135 }
+      ];
+
+      function getDefaultSponsors() {
+        return {
+          four:   { enabled: false, name: '', tagline: 'Official Boundary Partner', style: 'strip', logoDataUrl: '' },
+          six:    { enabled: false, name: '', tagline: 'Maximum Six Sponsor', style: 'card', logoDataUrl: '' },
+          wicket: { enabled: false, name: '', tagline: 'Wicket Partner', style: 'strip', logoDataUrl: '' }
+        };
+      }
+
+      function ensureV21Settings() {
+        if (!state.settings) state.settings = {};
+        if (!state.settings.sponsors) state.settings.sponsors = getDefaultSponsors();
+        ['four', 'six', 'wicket'].forEach(k => {
+          if (!state.settings.sponsors[k]) state.settings.sponsors[k] = getDefaultSponsors()[k];
+        });
+        if (typeof state.settings.wagonWheelEnabled !== 'boolean') state.settings.wagonWheelEnabled = false;
+      }
+
+      function getSponsorForEvent(evtType) {
+        ensureV21Settings();
+        if (evtType === 'four' || evtType === 'six' || evtType === 'wicket') {
+          return state.settings.sponsors[evtType];
+        }
+        return null;
+      }
+
+      function getMonogram(name) {
+        const parts = String(name || 'SP').trim().split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return String(name || 'SP').slice(0, 2).toUpperCase();
+      }
+
+      function buildSponsorHtml(sp, evtType) {
+        if (!sp || !sp.name) return '';
+        const nameEsc = escapeHtml(sp.name);
+        const tagEsc = escapeHtml(sp.tagline || '');
+        const mono = escapeHtml(getMonogram(sp.name));
+        const logoSm = sp.logoDataUrl ? `<img src="${sp.logoDataUrl}" class="cel-sp-logo" alt="${nameEsc}"/>` : `<div class="cel-sp-mono">${mono}</div>`;
+        const logoLg = sp.logoDataUrl ? `<img src="${sp.logoDataUrl}" class="cel-sp-logo-lg" alt="${nameEsc}"/>` : `<div class="cel-sp-mono-lg">${mono}</div>`;
+        const lbl = evtType === 'four' ? 'FOUR SPONSOR' : (evtType === 'six' ? 'SIX SPONSOR' : 'WICKET SPONSOR');
+        if (sp.style === 'card') {
+          return `<div class="cel-sponsor-card">
+            ${logoLg}
+            <div class="min-w-0 leading-tight">
+              <div class="text-[9px] font-black text-amber-300 uppercase tracking-wider">${lbl}</div>
+              <div class="text-sm font-black text-white truncate">${nameEsc}</div>
+              ${tagEsc ? `<div class="text-[10.5px] font-semibold text-slate-300 truncate">${tagEsc}</div>` : ''}
+            </div>
+          </div>`;
+        }
+        if (sp.style === 'tag') {
+          return `<div class="cel-sponsor-tag">⚡ ${nameEsc}</div>`;
+        }
+        return `<div class="cel-sponsor-row">
+          ${logoSm}
+          <div class="min-w-0 leading-tight">
+            <span class="text-[9px] font-black text-amber-300 uppercase tracking-wider mr-1.5">${lbl}</span>
+            <span class="text-xs font-black text-white">${nameEsc}</span>
+            ${tagEsc ? `<span class="text-[10px] text-slate-300 ml-1.5 hidden sm:inline">• ${tagEsc}</span>` : ''}
+          </div>
+        </div>`;
+      }
+
+      // --- Viewer Sync Timestamp ---
+      function updateVoSyncPill() {
+        const el = document.getElementById('voSyncTimestamp');
+        if (!el) return;
+        if (!IS_VIEW_ONLY) { el.classList.add('hidden'); return; }
+        el.classList.remove('hidden');
+        if (!voSyncOk) {
+          el.className = 'vo-sync-pill vo-sync-warn';
+          el.textContent = '⚠ Reconnecting...';
+          return;
+        }
+        el.className = 'vo-sync-pill vo-sync-live';
+        if (!voLastSyncTs) { el.textContent = '● Live'; return; }
+        const sec = Math.max(0, Math.floor((Date.now() - voLastSyncTs) / 1000));
+        el.textContent = sec <= 1 ? '● Live • now' : `● Live • ${sec}s ago`;
+      }
+      setInterval(() => { if (IS_VIEW_ONLY) updateVoSyncPill(); }, 1000);
+
+      // --- Dual-Scorer Conflict Modal ---
+      function openDualScorerConflictModal(remoteRev, localRev) {
+        openModal(`
+          <div class="space-y-3">
+            <h3 class="text-base font-black text-amber-700">⚠ অন্য ফোনে স্কোর আপডেট হয়েছে!</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              ক্লাউডে নতুন ভার্সন (<b>Rev #${remoteRev}</b>) পাওয়া গেছে, কিন্তু আপনার ফোনে ছিল (<b>Rev #${localRev}</b>)। দুজন একসাথে স্কোরিং করলে ডাটা হারিয়ে যেতে পারে।
+            </p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" id="btnConflictPull" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">⬇️ Pull Latest (নিরাপদ)</button>
+              <button type="button" id="btnConflictForce" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">⬆️ Overwrite Mine</button>
+            </div>
+            <button type="button" onclick="window._closeModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          </div>
+        `);
+        document.getElementById('btnConflictPull').addEventListener('click', async () => {
+          voConflictPending = false;
+          closeModal();
+          const ok = await pullStateFromFirebase();
+          showToast(ok ? 'সর্বশেষ স্কোর আনা হয়েছে! ✅' : 'Pull করা যায়নি');
+        });
+        document.getElementById('btnConflictForce').addEventListener('click', async () => {
+          voConflictPending = false;
+          state._rev = Math.max(remoteRev, localRev);
+          closeModal();
+          const ok = await pushStateToFirebase(true, true);
+          showToast(ok ? 'আপনার স্কোর আপলোড হয়েছে! ✅' : 'Upload ব্যর্থ হয়েছে');
+        });
+      }
+
+      // --- Multi-Tournament Registry & Switcher ---
+      function loadTournamentRegistry() {
+        try {
+          const raw = localStorage.getItem(TOURNAMENTS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.list) && parsed.list.length > 0) return parsed;
+          }
+        } catch (e) {}
+        const init = {
+          activeId: 'default',
+          list: [{
+            id: 'default',
+            title: (typeof state !== 'undefined' && state && state.title) ? state.title : 'DHENGA LIONS Challenging Cup 2026-27',
+            status: 'live',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            snapshot: null
+          }]
+        };
+        return init;
+      }
+
+      function saveTournamentRegistry(reg) {
+        try { localStorage.setItem(TOURNAMENTS_KEY, JSON.stringify(reg)); } catch (e) {}
+      }
+
+      function getActiveTournamentMeta() {
+        const reg = loadTournamentRegistry();
+        return reg.list.find(t => t.id === reg.activeId) || reg.list[0];
+      }
+
+      function syncActiveTournamentToRegistry() {
+        try {
+          const reg = loadTournamentRegistry();
+          const idx = reg.list.findIndex(t => t.id === reg.activeId);
+          const snap = JSON.parse(JSON.stringify(state));
+          const meta = {
+            id: reg.activeId,
+            title: state.title || 'Cricket Tournament',
+            status: idx >= 0 ? (reg.list[idx].status || 'live') : 'live',
+            createdAt: idx >= 0 ? (reg.list[idx].createdAt || Date.now()) : Date.now(),
+            updatedAt: Date.now(),
+            snapshot: snap
+          };
+          if (idx >= 0) reg.list[idx] = meta;
+          else reg.list.unshift(meta);
+          saveTournamentRegistry(reg);
+        } catch (e) {}
+      }
+
+      function switchToTournament(tid) {
+        const reg = loadTournamentRegistry();
+        const target = reg.list.find(t => t.id === tid);
+        if (!target) return;
+        syncActiveTournamentToRegistry();
+        reg.activeId = tid;
+        saveTournamentRegistry(reg);
+        if (target.snapshot && Array.isArray(target.snapshot.teams) && target.snapshot.teams.length >= 2) {
+          state = JSON.parse(JSON.stringify(target.snapshot));
+        } else {
+          state = createDefaultState();
+          state.title = target.title;
+        }
+        ensureV21Settings();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        render();
+        showToast(`Switched: ${target.title} 🏏`);
+      }
+
+      function createNewTournament(title, copyTeams, copySponsors) {
+        syncActiveTournamentToRegistry();
+        const reg = loadTournamentRegistry();
+        const prevState = JSON.parse(JSON.stringify(state));
+        const newId = 't_' + Date.now();
+        const nextState = createDefaultState();
+        nextState.title = title.trim() || 'New Cricket Cup';
+        if (copyTeams && Array.isArray(prevState.teams) && prevState.teams.length >= 2) {
+          nextState.teams = JSON.parse(JSON.stringify(prevState.teams));
+        }
+        if (copySponsors && prevState.settings && prevState.settings.sponsors) {
+          nextState.settings.sponsors = JSON.parse(JSON.stringify(prevState.settings.sponsors));
+        }
+        if (prevState.settings && prevState.settings.firebaseUrl) {
+          nextState.settings.firebaseUrl = prevState.settings.firebaseUrl;
+        }
+        if (prevState.settings && prevState.settings.adminPin) {
+          nextState.settings.adminPin = prevState.settings.adminPin;
+        }
+        nextState._rev = 1;
+        nextState._updatedAt = Date.now();
+        nextState.matches = [];
+        reg.list.unshift({
+          id: newId,
+          title: nextState.title,
+          status: 'live',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          snapshot: JSON.parse(JSON.stringify(nextState))
+        });
+        reg.activeId = newId;
+        saveTournamentRegistry(reg);
+        state = nextState;
+        ensureV21Settings();
+        saveState();
+        closeModal();
+        render();
+        showToast(`নতুন টুর্নামেন্ট তৈরি হয়েছে: ${nextState.title} 🎉`);
+      }
+
+      function toggleTournamentArchive(tid) {
+        const reg = loadTournamentRegistry();
+        const target = reg.list.find(t => t.id === tid);
+        if (!target) return;
+        target.status = target.status === 'archived' ? 'live' : 'archived';
+        target.updatedAt = Date.now();
+        saveTournamentRegistry(reg);
+        render();
+        if (document.getElementById('modalRoot') && !document.getElementById('modalRoot').classList.contains('hidden')) {
+          openTournamentSwitcherModal();
+        }
+        showToast(target.status === 'archived' ? 'Archive এ সরানো হয়েছে' : 'Live এ ফেরানো হয়েছে');
+      }
+
+      function openTournamentSwitcherModal() {
+        syncActiveTournamentToRegistry();
+        const reg = loadTournamentRegistry();
+        const liveList = reg.list.filter(t => t.status !== 'archived');
+        const archList = reg.list.filter(t => t.status === 'archived');
+        const renderItem = (t) => {
+          const isAct = t.id === reg.activeId;
+          const mCount = (t.snapshot && Array.isArray(t.snapshot.matches)) ? t.snapshot.matches.length : (isAct ? state.matches.length : 0);
+          return `<div class="p-3 rounded-xl border ${isAct ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 bg-white'} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${t.status === 'archived' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'}">${t.status === 'archived' ? 'ARCHIVE' : 'LIVE'}</span>
+                ${isAct ? '<span class="text-[9px] font-black text-emerald-700">● Active</span>' : ''}
+              </div>
+              <div class="text-xs font-extrabold text-slate-900 truncate mt-1">${escapeHtml(t.title)}</div>
+              <div class="text-[10px] text-slate-500">${mCount} matches</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${!isAct ? `<button type="button" data-sw-tid="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">Open</button>` : ''}
+              <button type="button" data-arch-tid="${escapeHtml(t.id)}" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">${t.status === 'archived' ? 'Restore' : 'Archive'}</button>
+            </div>
+          </div>`;
+        };
+        openModal(`
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-black text-slate-900">🏆 All Tournaments</h3>
+              <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Live Tournaments (${liveList.length})</div>
+              ${liveList.map(renderItem).join('') || '<div class="text-xs text-slate-400">কোনো লাইভ টুর্নামেন্ট নেই</div>'}
+            </div>
+            ${archList.length ? `
+              <div class="space-y-2 pt-1">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Archive (${archList.length})</div>
+                ${archList.map(renderItem).join('')}
+              </div>
+            ` : ''}
+            <div class="border-t border-slate-200 pt-3 space-y-2">
+              <div class="text-xs font-black text-slate-900">➕ Create New Tournament</div>
+              <input id="newTTitle" type="text" placeholder="e.g. Summer Night Cup 2027" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700"><input id="newTCopyTeams" type="checkbox" checked class="accent-emerald-600" /> Copy current Teams &amp; Players</label>
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700"><input id="newTCopySponsors" type="checkbox" checked class="accent-emerald-600" /> Copy Sponsor Ads</label>
+              <button type="button" id="btnCreateNewT" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">+ Create &amp; Switch</button>
+            </div>
+          </div>
+        `);
+        document.querySelectorAll('[data-sw-tid]').forEach(btn => {
+          btn.addEventListener('click', () => { closeModal(); switchToTournament(btn.getAttribute('data-sw-tid')); });
+        });
+        document.querySelectorAll('[data-arch-tid]').forEach(btn => {
+          btn.addEventListener('click', () => { toggleTournamentArchive(btn.getAttribute('data-arch-tid')); });
+        });
+        document.getElementById('btnCreateNewT').addEventListener('click', () => {
+          const tName = (document.getElementById('newTTitle').value || '').trim();
+          if (!tName) { showToast('টুর্নামেন্টের নাম লিখুন'); return; }
+          const ct = document.getElementById('newTCopyTeams').checked;
+          const cs = document.getElementById('newTCopySponsors').checked;
+          createNewTournament(tName, ct, cs);
+        });
+      }
+
+      // --- Safety Snapshot & Backup ---
+      function createSafetySnapshot(reason) {
+        try {
+          const snap = {
+            ts: Date.now(),
+            reason: reason || 'Manual Backup',
+            title: state.title || 'Tournament',
+            teamsCount: (state.teams || []).length,
+            matchesCount: (state.matches || []).length,
+            data: JSON.parse(JSON.stringify(state))
+          };
+          localStorage.setItem(SAFETY_SNAP_KEY, JSON.stringify(snap));
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function getSafetySnapshot() {
+        try {
+          const raw = localStorage.getItem(SAFETY_SNAP_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function restoreSafetySnapshot() {
+        const snap = getSafetySnapshot();
+        if (!snap || !snap.data) { showToast('কোনো ব্যাকআপ পাওয়া যায়নি'); return; }
+        state = JSON.parse(JSON.stringify(snap.data));
+        ensureV21Settings();
+        saveState();
+        render();
+        showToast('সেফটি স্ন্যাপশট রিস্টোর হয়েছে! ✅');
+      }
+
+      // --- Fighter of the Match ---
+      function computeFighterOfMatch(m) {
+        if (!m || m.status !== 'completed' || !m.winnerId) return null;
+        const losingTeamId = (m.winnerId === m.teamAId) ? m.teamBId : m.teamAId;
+        const list = computeMatchMvpList(m).filter(p => p.teamId === losingTeamId);
+        return list.length ? list[0] : null;
+      }
+
+      function renderFighterOfMatchHtml(m) {
+        const f = computeFighterOfMatch(m);
+        if (!f) return '';
+        const t = getTeam(f.teamId);
+        return `
+          <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 text-white rounded-2xl p-3.5 border border-indigo-400/50 shadow-sm mt-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/30 border border-indigo-300/60 flex items-center justify-center text-lg shrink-0">🛡️</div>
+                <div class="min-w-0">
+                  <div class="text-[9.5px] font-black text-indigo-300 uppercase tracking-wider">FIGHTER OF THE MATCH</div>
+                  <div class="text-sm font-black text-white truncate">${escapeHtml(f.name)}</div>
+                  <div class="text-[10.5px] text-slate-300 font-semibold">${escapeHtml(t.name)} • ${f.runs} runs, ${f.wickets} wkts</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-lg font-black text-amber-300 tabular-nums">${f.pts}</div>
+                <div class="text-[9px] font-bold text-slate-400 uppercase">MVP PTS</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Fielding MVP & Tournament Awards ---
+      function calculateFieldingStats(matches) {
+        const map = {};
+        (matches || []).forEach(m => {
+          if (!m || !m.innings) return;
+          m.innings.forEach(inn => {
+            (inn.balls || []).forEach(b => {
+              if (!b.wicket || !b.fielder) return;
+              const fName = String(b.fielder).trim();
+              if (!fName) return;
+              const key = `${inn.bowlingTeamId}::${fName}`;
+              if (!map[key]) map[key] = { name: fName, teamId: inn.bowlingTeamId, catches: 0, runOuts: 0, stumpings: 0, pts: 0 };
+              const wt = (b.wicketType || '').toLowerCase();
+              if (wt.includes('stump')) { map[key].stumpings += 1; map[key].pts += 10; }
+              else if (wt.includes('run out')) { map[key].runOuts += 1; map[key].pts += 10; }
+              else if (wt.includes('caught')) { map[key].catches += 1; map[key].pts += 10; }
+            });
+          });
+        });
+        return Object.values(map).sort((a, b) => b.pts - a.pts || b.catches - a.catches);
+      }
+
+      function calculateExtendedAwards(matches) {
+        let bestBat = null, bestBowl = null, most6s = {}, most4s = {};
+        (matches || []).forEach(m => {
+          if (!m || !m.innings) return;
+          m.innings.forEach(inn => {
+            Object.entries(inn.battingStats || {}).forEach(([name, st]) => {
+              if (!name) return;
+              const k = `${inn.battingTeamId}::${name}`;
+              if (!most6s[k]) most6s[k] = { name, teamId: inn.battingTeamId, val: 0 };
+              if (!most4s[k]) most4s[k] = { name, teamId: inn.battingTeamId, val: 0 };
+              most6s[k].val += (st.sixes || 0);
+              most4s[k].val += (st.fours || 0);
+              if (!bestBat || st.runs > bestBat.runs || (st.runs === bestBat.runs && st.balls < bestBat.balls)) {
+                bestBat = { name, teamId: inn.battingTeamId, runs: st.runs, balls: st.balls, out: st.out };
+              }
+            });
+            Object.entries(inn.bowlingStats || {}).forEach(([name, st]) => {
+              if (!name || (st.legalBalls === 0 && st.wickets === 0)) return;
+              if (!bestBowl || st.wickets > bestBowl.wickets || (st.wickets === bestBowl.wickets && st.runs < bestBowl.runs)) {
+                bestBowl = { name, teamId: inn.bowlingTeamId, wickets: st.wickets, runs: st.runs, legalBalls: st.legalBalls };
+              }
+            });
+          });
+        });
+        const fielding = calculateFieldingStats(matches);
+        const topKeeper = fielding.slice().sort((a, b) => b.stumpings - a.stumpings || b.catches - a.catches)[0] || null;
+        return {
+          mostSixes: Object.values(most6s).sort((a, b) => b.val - a.val).slice(0, 5),
+          mostFours: Object.values(most4s).sort((a, b) => b.val - a.val).slice(0, 5),
+          bestBat,
+          bestBowl,
+          bestFielder: fielding[0] || null,
+          bestKeeper: (topKeeper && (topKeeper.stumpings > 0 || topKeeper.catches > 0)) ? topKeeper : null,
+          fieldingList: fielding.slice(0, 5)
+        };
+      }
+
+      // --- All-Time Career Stats across ALL tournaments ---
+      function calculateAllTimeCareerStats() {
+        syncActiveTournamentToRegistry();
+        const reg = loadTournamentRegistry();
+        const map = {};
+        const ensureP = (name) => {
+          const k = String(name || '').trim().toUpperCase();
+          if (!k) return null;
+          if (!map[k]) map[k] = { name: String(name).trim(), tournaments: 0, _tSet: {}, matches: 0, _mSet: {}, runs: 0, balls: 0, fours: 0, sixes: 0, hs: 0, wickets: 0, bowlRuns: 0, legalBalls: 0, catches: 0, runOuts: 0, stumpings: 0 };
+          return map[k];
+        };
+        reg.list.forEach(tMeta => {
+          const snap = tMeta.snapshot;
+          if (!snap || !Array.isArray(snap.matches)) return;
+          snap.matches.forEach(m => {
+            if (!m || !Array.isArray(m.innings)) return;
+            m.innings.forEach(inn => {
+              Object.entries(inn.battingStats || {}).forEach(([n, st]) => {
+                const p = ensureP(n); if (!p) return;
+                p._tSet[tMeta.id] = 1; p._mSet[tMeta.id + '_' + m.id] = 1;
+                p.runs += (st.runs || 0); p.balls += (st.balls || 0);
+                p.fours += (st.fours || 0); p.sixes += (st.sixes || 0);
+                if ((st.runs || 0) > p.hs) p.hs = st.runs;
+              });
+              Object.entries(inn.bowlingStats || {}).forEach(([n, st]) => {
+                const p = ensureP(n); if (!p) return;
+                p._tSet[tMeta.id] = 1; p._mSet[tMeta.id + '_' + m.id] = 1;
+                p.wickets += (st.wickets || 0); p.bowlRuns += (st.runs || 0); p.legalBalls += (st.legalBalls || 0);
+              });
+              (inn.balls || []).forEach(b => {
+                if (!b.wicket || !b.fielder) return;
+                const p = ensureP(b.fielder); if (!p) return;
+                const wt = (b.wicketType || '').toLowerCase();
+                if (wt.includes('stump')) p.stumpings += 1;
+                else if (wt.includes('run out')) p.runOuts += 1;
+                else if (wt.includes('caught')) p.catches += 1;
+              });
+            });
+          });
+        });
+        return Object.values(map).map(p => ({
+          ...p,
+          tournaments: Object.keys(p._tSet).length,
+          matches: Object.keys(p._mSet).length
+        })).sort((a, b) => b.runs - a.runs || b.wickets - a.wickets);
+      }
+
+      // --- Wagon Wheel SVG ---
+      function renderWagonWheelCardHtml(inn) {
+        if (!inn) return '';
+        const shots = (inn.balls || []).filter(b => typeof b.shotZone === 'number' && (b.runsOffBat || 0) > 0);
+        const cx = 100, cy = 100, rMax = 80;
+        const linesSvg = shots.map(b => {
+          const z = WW_ZONES[b.shotZone] || WW_ZONES[0];
+          const rad = (z.angle * Math.PI) / 180;
+          const dist = b.runsOffBat >= 6 ? rMax : (b.runsOffBat === 4 ? rMax * 0.88 : rMax * 0.55);
+          const x2 = (cx + Math.cos(rad) * dist).toFixed(1);
+          const y2 = (cy + Math.sin(rad) * dist).toFixed(1);
+          const col = b.runsOffBat >= 6 ? '#f59e0b' : (b.runsOffBat === 4 ? '#38bdf8' : '#34d399');
+          return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${b.runsOffBat>=4?2.6:1.6}" stroke-linecap="round" opacity="0.92"/><circle cx="${x2}" cy="${y2}" r="${b.runsOffBat>=6?3.5:2.2}" fill="${col}"/>`;
+        }).join('');
+        const zoneLabels = WW_ZONES.map(z => {
+          const rad = (z.angle * Math.PI) / 180;
+          const lx = (cx + Math.cos(rad) * 90).toFixed(1);
+          const ly = (cy + Math.sin(rad) * 90 + 3).toFixed(1);
+          return `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#cbd5e1" font-size="6.5" font-weight="700">${z.label}</text>`;
+        }).join('');
+        return `
+          <div class="bg-slate-900 text-white rounded-2xl p-4 border border-slate-700 shadow-sm mt-3">
+            <div class="flex items-center justify-between mb-2">
+              <div class="text-xs font-black text-amber-300">🎯 Wagon Wheel (Shot Map)</div>
+              <div class="text-[10px] font-bold text-slate-400">${shots.length} tracked shots</div>
+            </div>
+            <svg viewBox="0 0 200 200" class="w-52 h-52 mx-auto block">
+              <circle cx="100" cy="100" r="82" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+              <circle cx="100" cy="100" r="46" fill="none" stroke="rgba(255,255,255,0.28)" stroke-dasharray="3 3" stroke-width="1"/>
+              <rect x="96" y="88" width="8" height="24" rx="2" fill="#fde68a" opacity="0.75"/>
+              ${linesSvg}
+              ${zoneLabels}
+            </svg>
+            <div class="flex items-center justify-center gap-4 text-[10px] font-bold mt-2">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 6</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> 4</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> 1–3</span>
+            </div>
+            ${shots.length === 0 ? `<p class="text-center text-[10.5px] text-slate-400 mt-1.5">${state.settings?.wagonWheelEnabled ? 'পরবর্তী ৪/৬ বা রানে শট জোন বাছলেই এখানে দেখাবে।' : 'Manage → Settings থেকে Wagon Wheel চালু করুন।'}</p>` : ''}
+          </div>
+        `;
+      }
+
+      // --- Match Photos Tab ---
+      function renderMatchPhotosTabHtml(m) {
+        const photos = Array.isArray(m.photos) ? m.photos : [];
+        const grid = photos.length
+          ? `<div class="grid grid-cols-2 gap-2.5">${photos.map((ph, idx) => `
+              <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                <img src="${ph.dataUrl}" alt="${escapeHtml(ph.caption || 'Match photo')}" class="w-full h-32 object-cover" />
+                <div class="p-2 flex items-center justify-between gap-1">
+                  <span class="text-[10.5px] font-bold text-slate-700 truncate">${escapeHtml(ph.caption || 'Highlight')}</span>
+                  ${!IS_VIEW_ONLY ? `<button type="button" data-del-photo="${idx}" class="text-[10px] font-black text-rose-600 px-1.5 py-0.5 rounded bg-rose-50">✕</button>` : ''}
+                </div>
+              </div>
+            `).join('')}</div>`
+          : `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center text-xs text-slate-400">এখনো কোনো ম্যাচ ফটো যোগ করা হয়নি।</div>`;
+        return `
+          <div class="space-y-3">
+            ${!IS_VIEW_ONLY ? `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+                <div class="text-xs font-black text-slate-900">📸 Add Match Photo (Auto-Compressed)</div>
+                <input id="photoCaptionInp" type="text" placeholder="Caption (e.g. Winning Moment)" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold" />
+                <label class="block w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-center text-xs font-extrabold cursor-pointer">
+                  + Upload Photo
+                  <input id="photoFileInp" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            ` : ''}
+            ${grid}
+          </div>
+        `;
+      }
+
+      function compressImageFile(file, maxSize, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const cv = document.createElement('canvas');
+              cv.width = w; cv.height = h;
+              cv.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(cv.toDataURL('image/jpeg', quality || 0.72));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // --- Mid-Over Change Bowler Modal ---
+      function openChangeBowlerMidModal() {
+        const m = getMatchById(state.activeMatchId);
+        const inn = getCurrentInnings(m);
+        if (!inn || inn.isCompleted) return;
+        const bowlTeam = getTeam(inn.bowlingTeamId);
+        const chips = (bowlTeam.players || []).map(p => `<button type="button" data-cb-pick="${escapeHtml(p)}" class="px-2.5 py-1 rounded-full ${p===inn.bowler?'bg-sky-600 text-white':'bg-slate-100 text-slate-700'} text-xs font-bold">${escapeHtml(p)}</button>`).join('');
+        openModal(`
+          <div class="space-y-3">
+            <h3 class="text-base font-black text-slate-900">🔁 Change Bowler (Mid-Over)</h3>
+            <p class="text-[11px] text-slate-500">ওভারের মাঝখানে চোট বা অন্য কারণে বোলার বদলাতে নতুন নাম দিন (বল সংখ্যা বদলাবে না)।</p>
+            <input id="cbNewName" type="text" value="${escapeHtml(inn.bowler || '')}" placeholder="New Bowler Name" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+            <div class="flex flex-wrap gap-1.5">${chips}</div>
+            <div class="flex gap-2">
+              <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+              <button type="button" id="btnConfirmChangeBowler" class="flex-1 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">Confirm</button>
+            </div>
+          </div>
+        `);
+        document.querySelectorAll('[data-cb-pick]').forEach(b => b.addEventListener('click', () => {
+          document.getElementById('cbNewName').value = b.getAttribute('data-cb-pick');
+        }));
+        document.getElementById('btnConfirmChangeBowler').addEventListener('click', () => {
+          const nw = (document.getElementById('cbNewName').value || '').trim();
+          if (!nw) return;
+          inn.bowler = nw;
+          ensureBowler(inn, nw);
+          saveState();
+          closeModal();
+          render();
+          showToast(`Bowler changed to ${nw} 🔁`);
+        });
+      }
+
+      // --- Penalty Runs Modal (+5 / -5) ---
+      function openPenaltyRunsModal() {
+        const m = getMatchById(state.activeMatchId);
+        const inn = getCurrentInnings(m);
+        if (!inn || inn.isCompleted) return;
+        openModal(`
+          <div class="space-y-3">
+            <h3 class="text-base font-black text-slate-900">⚖️ Penalty Runs (±5)</h3>
+            <p class="text-[11px] text-slate-500">আইসিসি নিয়ম অনুযায়ী ব্যাটিং টিমকে +5 বা -5 পেনাল্টি রান দিন। বল সংখ্যা বদলাবে না।</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnPenPlus5" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black">+5 Runs</button>
+              <button type="button" id="btnPenMinus5" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black">-5 Runs</button>
+            </div>
+            <button type="button" onclick="window._closeModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          </div>
+        `);
+        const applyPen = (delta) => {
+          inn.runs = Math.max(0, (inn.runs || 0) + delta);
+          if (!inn.extras) inn.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
+          inn.extras.penalty = (inn.extras.penalty || 0) + delta;
+          inn.balls.push({
+            over: Math.floor((inn.legalBalls || 0) / 6),
+            ball: (inn.legalBalls || 0) % 6,
+            label: delta > 0 ? 'P+5' : 'P-5',
+            kind: 'extra',
+            isLegal: false,
+            freeHit: false,
+            totalRuns: delta,
+            runsOffBat: 0,
+            extraType: 'pen',
+            extraRuns: delta,
+            batter: inn.striker,
+            bowler: inn.bowler,
+            wicket: false,
+            wicketType: null,
+            fielder: '',
+            outPlayer: null
+          });
+          saveState();
+          closeModal();
+          render();
+          showToast(`Penalty ${delta > 0 ? '+5' : '-5'} applied ⚖️`);
+        };
+        document.getElementById('btnPenPlus5').addEventListener('click', () => applyPen(5));
+        document.getElementById('btnPenMinus5').addEventListener('click', () => applyPen(-5));
+      }
+
+      // --- Render v21 Sub-Tab Screens ---
+      function renderArchiveSubTabHtml() {
+        const reg = loadTournamentRegistry();
+        const archived = reg.list.filter(t => t.status === 'archived');
+        if (!archived.length) {
+          return `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2">
+            <div class="text-2xl">🗂️</div>
+            <div class="text-xs font-black text-slate-800">Archive এখনো খালি</div>
+            <p class="text-[11px] text-slate-500">উপরের <b>Switch ▾</b> বাটন থেকে পুরনো টুর্নামেন্ট Archive করলে এখানে দেখাবে।</p>
+          </div>`;
+        }
+        return `<div class="space-y-2.5">${archived.map(t => {
+          const ms = (t.snapshot && Array.isArray(t.snapshot.matches)) ? t.snapshot.matches.length : 0;
+          return `<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-black uppercase">ARCHIVED</span>
+              <div class="text-sm font-black text-slate-900 truncate mt-1">${escapeHtml(t.title)}</div>
+              <div class="text-[11px] text-slate-500">${ms} matches saved</div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-sw-tid="${escapeHtml(t.id)}" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">View</button>
+              <button type="button" data-arch-tid="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Restore</button>
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+      }
+
+      function renderNrrCalcSubTabHtml() {
+        const rows = calculateStandings('main');
+        if (rows.length < 2) return `<div class="bg-white rounded-2xl p-5 border border-slate-200 text-xs text-slate-500 text-center">NRR ক্যালকুলেটরের জন্য কমপক্ষে ২টি টিম দরকার।</div>`;
+        if (!uiNrrTeamId) uiNrrTeamId = rows[0].team.id;
+        if (!uiNrrOppId || uiNrrOppId === uiNrrTeamId) uiNrrOppId = (rows[1] || rows[0]).team.id;
+        const tRow = rows.find(r => r.team.id === uiNrrTeamId) || rows[0];
+        const oRow = rows.find(r => r.team.id === uiNrrOppId) || rows[1];
+        const overs = Math.max(1, parseInt(uiNrrOvers, 10) || state.settings.oversPerInnings || 8);
+        const target = Math.max(1, parseInt(uiNrrTargetRuns, 10) || 80);
+        // Simple projection: batting first vs chasing
+        const tBallsF = (tRow.ballsFaced || 0);
+        const tRunsF = (tRow.runsFor || 0);
+        const tBallsA = (tRow.ballsAgainst || 0);
+        const tRunsA = (tRow.runsAgainst || 0);
+        const curNrr = tRow.nrr || 0;
+        const oppNrr = oRow.nrr || 0;
+        const chaseOversNeeded = (() => {
+          for (let b = 6; b <= overs * 6; b++) {
+            const rf = tRunsF + target + 1;
+            const bf = tBallsF + b;
+            const ra = tRunsA + target;
+            const ba = tBallsA + overs * 6;
+            const nrr = (rf / (bf / 6)) - (ra / (ba / 6));
+            if (nrr > oppNrr) return b;
+          }
+          return null;
+        })();
+        const maxAllowRuns = (() => {
+          for (let r = target - 1; r >= 0; r--) {
+            const rf = tRunsF + target;
+            const bf = tBallsF + overs * 6;
+            const ra = tRunsA + r;
+            const ba = tBallsA + overs * 6;
+            const nrr = (rf / (bf / 6)) - (ra / (ba / 6));
+            if (nrr > oppNrr) return r;
+          }
+          return null;
+        })();
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="text-sm font-black text-slate-900">🧮 Smart NRR Calculator</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Your Team</label>
+                <select id="nrrTeamSel" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold mt-0.5">
+                  ${rows.map(r => `<option value="${r.team.id}" ${r.team.id===uiNrrTeamId?'selected':''}>${escapeHtml(r.team.name)} (${r.nrr>=0?'+':''}${r.nrr.toFixed(2)})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Beat NRR Of</label>
+                <select id="nrrOppSel" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold mt-0.5">
+                  ${rows.map(r => `<option value="${r.team.id}" ${r.team.id===uiNrrOppId?'selected':''}>${escapeHtml(r.team.name)} (${r.nrr>=0?'+':''}${r.nrr.toFixed(2)})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Target / 1st Inn Runs</label>
+                <input id="nrrTargetInp" type="number" min="1" value="${target}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Match Overs</label>
+                <input id="nrrOversInp" type="number" min="1" max="50" value="${overs}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold mt-0.5" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <div class="text-[10px] font-extrabold text-emerald-700 uppercase">If Chasing ${target}</div>
+                <div class="text-sm font-black text-emerald-900 mt-1">${chaseOversNeeded ? `Win within ${formatOvers(chaseOversNeeded)} ov` : 'Not enough overs'}</div>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">
+                <div class="text-[10px] font-extrabold text-sky-700 uppercase">If Defending ${target}</div>
+                <div class="text-sm font-black text-sky-900 mt-1">${maxAllowRuns !== null ? `Restrict ≤ ${maxAllowRuns} runs` : 'Already ahead'}</div>
+              </div>
+            </div>
+            <div class="text-[10.5px] text-slate-500">Current: <b>${escapeHtml(tRow.team.name)}</b> ${curNrr>=0?'+':''}${curNrr.toFixed(3)} vs <b>${escapeHtml(oRow.team.name)}</b> ${oppNrr>=0?'+':''}${oppNrr.toFixed(3)}</div>
+          </div>
+        `;
+      }
+
+      function renderAwardsSubTabHtml() {
+        const aw = calculateExtendedAwards(getAllMatchesIncludingFinal());
+        const card = (icon, title, val, sub, cls) => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl ${cls} flex items-center justify-center text-base shrink-0">${icon}</div>
+              <div class="min-w-0">
+                <div class="text-[9.5px] font-black uppercase tracking-wide text-slate-500">${title}</div>
+                <div class="text-xs font-black text-slate-900 truncate">${escapeHtml(sub)}</div>
+              </div>
+            </div>
+            <div class="text-sm font-black text-slate-900 tabular-nums shrink-0">${escapeHtml(val)}</div>
+          </div>`;
+        return `
+          <div class="space-y-2.5">
+            ${card('🔥', 'Most Sixes', aw.mostSixes[0] ? aw.mostSixes[0].val + ' sixes' : '-', aw.mostSixes[0] ? aw.mostSixes[0].name : 'No data', 'bg-amber-100')}
+            ${card('💥', 'Most Fours', aw.mostFours[0] ? aw.mostFours[0].val + ' fours' : '-', aw.mostFours[0] ? aw.mostFours[0].name : 'No data', 'bg-sky-100')}
+            ${card('🏏', 'Highest Score', aw.bestBat ? `${aw.bestBat.runs}${aw.bestBat.out?'':'*'} (${aw.bestBat.balls})` : '-', aw.bestBat ? aw.bestBat.name : 'No data', 'bg-emerald-100')}
+            ${card('🎯', 'Best Bowling', aw.bestBowl ? `${aw.bestBowl.wickets}/${aw.bestBowl.runs}` : '-', aw.bestBowl ? aw.bestBowl.name : 'No data', 'bg-purple-100')}
+            ${card('🧤', 'Best Fielder (MVP)', aw.bestFielder ? `${aw.bestFielder.pts} pts` : '-', aw.bestFielder ? `${aw.bestFielder.name} (${aw.bestFielder.catches}c ${aw.bestFielder.runOuts}ro)` : 'Add fielder in Out modal', 'bg-teal-100')}
+            ${card('🥅', 'Best Wicket-Keeper', aw.bestKeeper ? `${aw.bestKeeper.stumpings}st ${aw.bestKeeper.catches}c` : '-', aw.bestKeeper ? aw.bestKeeper.name : 'No stumping/catch yet', 'bg-rose-100')}
+          </div>
+        `;
+      }
+
+      function renderCareerSubTabHtml() {
+        const list = calculateAllTimeCareerStats();
+        const q = (uiCareerQuery || '').trim().toLowerCase();
+        const filtered = q ? list.filter(p => p.name.toLowerCase().includes(q)) : list;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-black text-slate-900">🌟 All-Time Career Stats</div>
+              <span class="text-[10px] font-bold text-slate-500">${filtered.length} players</span>
+            </div>
+            <input id="careerSearchInp" type="text" value="${escapeHtml(uiCareerQuery)}" placeholder="Search player name..." class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold" />
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-[11px]">
+                <thead class="text-slate-500 font-bold border-b border-slate-200">
+                  <tr><th class="py-1.5">Player</th><th class="py-1.5 text-right">M</th><th class="py-1.5 text-right">Runs</th><th class="py-1.5 text-right">HS</th><th class="py-1.5 text-right">6s</th><th class="py-1.5 text-right">Wkts</th><th class="py-1.5 text-right">C/RO</th></tr>
+                </thead>
+                <tbody>
+                  ${filtered.slice(0, 40).map(p => `
+                    <tr class="border-t border-slate-100">
+                      <td class="py-1.5 pr-2 font-extrabold text-slate-900">${escapeHtml(p.name)}</td>
+                      <td class="py-1.5 text-right tabular-nums">${p.matches}</td>
+                      <td class="py-1.5 text-right font-black text-emerald-700 tabular-nums">${p.runs}</td>
+                      <td class="py-1.5 text-right tabular-nums">${p.hs}</td>
+                      <td class="py-1.5 text-right text-amber-600 font-bold tabular-nums">${p.sixes}</td>
+                      <td class="py-1.5 text-right text-purple-700 font-bold tabular-nums">${p.wickets}</td>
+                      <td class="py-1.5 text-right text-slate-600 tabular-nums">${p.catches + p.runOuts + p.stumpings}</td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="7" class="py-4 text-center text-slate-400">কোনো ডাটা পাওয়া যায়নি</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSponsorsSubTabHtml() {
+        ensureV21Settings();
+        const ev = uiSponsorDraftEvent || 'six';
+        const sp = state.settings.sponsors[ev];
+        const previewBanner = buildSponsorHtml({ ...sp, name: sp.name || 'Royal Tea House' }, ev);
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-black text-slate-900">💰 Sponsors / Ads</div>
+              <label class="flex items-center gap-1.5 text-xs font-extrabold ${sp.enabled?'text-emerald-700':'text-slate-500'}">
+                <input id="spEnabledChk" type="checkbox" ${sp.enabled?'checked':''} class="accent-emerald-600 w-4 h-4" />
+                ${sp.enabled ? 'ON' : 'OFF'}
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-sp-ev="four" class="py-2 rounded-xl text-xs font-extrabold ${ev==='four'?'bg-sky-600 text-white':'bg-slate-100 text-slate-700'}">FOUR (4)</button>
+              <button type="button" data-sp-ev="six" class="py-2 rounded-xl text-xs font-extrabold ${ev==='six'?'bg-amber-500 text-white':'bg-slate-100 text-slate-700'}">SIX (6)</button>
+              <button type="button" data-sp-ev="wicket" class="py-2 rounded-xl text-xs font-extrabold ${ev==='wicket'?'bg-red-600 text-white':'bg-slate-100 text-slate-700'}">WICKET (W)</button>
+            </div>
+            <input id="spNameInp" type="text" value="${escapeHtml(sp.name || '')}" placeholder="Sponsor Name (e.g. Royal Tea House)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+            <input id="spTagInp" type="text" value="${escapeHtml(sp.tagline || '')}" placeholder="Tagline / Offer" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-sp-style="strip" class="py-2 px-1 rounded-xl text-[10.5px] font-bold border ${sp.style==='strip'?'bg-slate-900 text-white border-slate-900':'bg-white text-slate-700 border-slate-300'}">1. নিচে স্ট্রিপ</button>
+              <button type="button" data-sp-style="card" class="py-2 px-1 rounded-xl text-[10.5px] font-bold border ${sp.style==='card'?'bg-slate-900 text-white border-slate-900':'bg-white text-slate-700 border-slate-300'}">2. ফুল অ্যাড কার্ড</button>
+              <button type="button" data-sp-style="tag" class="py-2 px-1 rounded-xl text-[10.5px] font-bold border ${sp.style==='tag'?'bg-slate-900 text-white border-slate-900':'bg-white text-slate-700 border-slate-300'}">3. পাশে ছোট ট্যাগ</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-center text-xs font-bold cursor-pointer">
+                🖼️ Upload Logo
+                <input id="spLogoInp" type="file" accept="image/*" class="hidden" />
+              </label>
+              ${sp.logoDataUrl ? `<button type="button" id="btnSpClearLogo" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Clear</button>` : ''}
+            </div>
+            <div class="bg-slate-950 rounded-2xl p-3 flex flex-col items-center justify-center min-h-[76px]">
+              <div class="text-[9px] font-bold text-slate-400 uppercase mb-1">Live Preview</div>
+              ${previewBanner}
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btnSpReset" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Reset</button>
+              <button type="button" id="btnSpSave" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save Changes</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderQuickSettingsSubTabHtml() {
+        ensureV21Settings();
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="text-sm font-black text-slate-900">⚙️ Quick Settings</div>
+            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">🎯 Wagon Wheel (Shot Map)</div>
+                <div class="text-[10.5px] text-slate-500">চালু করলে ৪/৬ এর পরে শট জোন বাছাই পপআপ আসবে।</div>
+              </div>
+              <input id="chkToggleWagon" type="checkbox" ${state.settings.wagonWheelEnabled?'checked':''} class="accent-emerald-600 w-4 h-4" />
+            </label>
+            <button type="button" id="btnOpenFullSettingsFromTab" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Open Full Settings Modal</button>
+          </div>
+        `;
+      }
+
+      function renderBackupSubTabHtml() {
+        const snap = getSafetySnapshot();
+        const snapInfo = snap
+          ? `<div class="text-xs text-emerald-800 font-bold">Last Snapshot: ${new Date(snap.ts).toLocaleString()}</div><div class="text-[11px] text-slate-600">${escapeHtml(snap.reason)} • ${snap.teamsCount} teams • ${snap.matchesCount} matches</div>`
+          : `<div class="text-xs text-slate-500">এখনো কোনো সেফটি স্ন্যাপশট নেওয়া হয়নি।</div>`;
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="text-sm font-black text-slate-900">🛡️ Safety Snapshot &amp; Backup</div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-0.5">${snapInfo}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btnCreateSnap" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold">💾 Create Backup</button>
+              <button type="button" id="btnRestoreSnap" ${snap?'':'disabled'} class="py-2.5 rounded-xl ${snap?'bg-amber-500 text-amber-950':'bg-slate-200 text-slate-400'} text-xs font-extrabold">↩ Restore Last</button>
+            </div>
+            <button type="button" id="btnExportJsonBackup" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">⬇️ Download JSON Backup</button>
+          </div>
+        `;
+      }
+
+      // Wrap renderFixturesTab, renderTableTab, renderTeamsTab with v21 sub-tabs
+      const _origRenderFixturesTab = renderFixturesTab;
+      renderFixturesTab = function() {
+        if (IS_VIEW_ONLY) return _origRenderFixturesTab();
+        const subBar = `
+          <div class="v21-subtabs grid-cols-2">
+            <button type="button" data-fx-sub="fx" class="v21-subtab-btn ${uiMatchesSub==='fx'?'v21-subtab-active':'v21-subtab-idle'}">Live &amp; Fixtures</button>
+            <button type="button" data-fx-sub="archive" class="v21-subtab-btn ${uiMatchesSub==='archive'?'v21-subtab-active':'v21-subtab-idle'}">Archive</button>
+          </div>`;
+        return subBar + (uiMatchesSub === 'archive' ? renderArchiveSubTabHtml() : _origRenderFixturesTab());
+      };
+
+      const _origRenderTableTab = renderTableTab;
+      renderTableTab = function() {
+        const subBar = `
+          <div class="v21-subtabs grid-cols-4">
+            <button type="button" data-st-sub="table" class="v21-subtab-btn ${uiStatsSub==='table'?'v21-subtab-active':'v21-subtab-idle'}">Points</button>
+            <button type="button" data-st-sub="nrr" class="v21-subtab-btn ${uiStatsSub==='nrr'?'v21-subtab-active':'v21-subtab-idle'}">NRR Calc</button>
+            <button type="button" data-st-sub="awards" class="v21-subtab-btn ${uiStatsSub==='awards'?'v21-subtab-active':'v21-subtab-idle'}">Awards</button>
+            <button type="button" data-st-sub="career" class="v21-subtab-btn ${uiStatsSub==='career'?'v21-subtab-active':'v21-subtab-idle'}">Career</button>
+          </div>`;
+        let body = '';
+        if (uiStatsSub === 'nrr') body = renderNrrCalcSubTabHtml();
+        else if (uiStatsSub === 'awards') body = renderAwardsSubTabHtml();
+        else if (uiStatsSub === 'career') body = renderCareerSubTabHtml();
+        else body = _origRenderTableTab();
+        return subBar + body;
+      };
+
+      const _origRenderTeamsTab = renderTeamsTab;
+      renderTeamsTab = function() {
+        const subBar = `
+          <div class="v21-subtabs grid-cols-4">
+            <button type="button" data-mg-sub="teams" class="v21-subtab-btn ${uiManageSub==='teams'?'v21-subtab-active':'v21-subtab-idle'}">Teams</button>
+            <button type="button" data-mg-sub="sponsors" class="v21-subtab-btn ${uiManageSub==='sponsors'?'v21-subtab-active':'v21-subtab-idle'}">Sponsors</button>
+            <button type="button" data-mg-sub="settings" class="v21-subtab-btn ${uiManageSub==='settings'?'v21-subtab-active':'v21-subtab-idle'}">Settings</button>
+            <button type="button" data-mg-sub="backup" class="v21-subtab-btn ${uiManageSub==='backup'?'v21-subtab-active':'v21-subtab-idle'}">Backup</button>
+          </div>`;
+        let body = '';
+        if (uiManageSub === 'sponsors') body = renderSponsorsSubTabHtml();
+        else if (uiManageSub === 'settings') body = renderQuickSettingsSubTabHtml();
+        else if (uiManageSub === 'backup') body = renderBackupSubTabHtml();
+        else body = _origRenderTeamsTab();
+        return subBar + body;
+      };
+
+      // Bind v21 interactive events after every render
+      const _origBindTabEvents = bindTabEvents;
+      bindTabEvents = function() {
+        _origBindTabEvents();
+        document.querySelectorAll('[data-fx-sub]').forEach(b => b.addEventListener('click', () => { uiMatchesSub = b.getAttribute('data-fx-sub'); render(); }));
+        document.querySelectorAll('[data-st-sub]').forEach(b => b.addEventListener('click', () => { uiStatsSub = b.getAttribute('data-st-sub'); render(); }));
+        document.querySelectorAll('[data-mg-sub]').forEach(b => b.addEventListener('click', () => { uiManageSub = b.getAttribute('data-mg-sub'); render(); }));
+        document.querySelectorAll('[data-sw-tid]').forEach(b => b.addEventListener('click', () => { switchToTournament(b.getAttribute('data-sw-tid')); }));
+        document.querySelectorAll('[data-arch-tid]').forEach(b => b.addEventListener('click', () => { toggleTournamentArchive(b.getAttribute('data-arch-tid')); }));
+
+        const bcb = document.getElementById('btnChangeBowlerMid');
+        if (bcb) bcb.addEventListener('click', openChangeBowlerMidModal);
+        const bp = document.getElementById('btnPenaltyRuns');
+        if (bp) bp.addEventListener('click', openPenaltyRunsModal);
+
+        // NRR Calculator inputs
+        const nt = document.getElementById('nrrTeamSel');
+        if (nt) nt.addEventListener('change', () => { uiNrrTeamId = nt.value; render(); });
+        const no = document.getElementById('nrrOppSel');
+        if (no) no.addEventListener('change', () => { uiNrrOppId = no.value; render(); });
+        const ntr = document.getElementById('nrrTargetInp');
+        if (ntr) ntr.addEventListener('change', () => { uiNrrTargetRuns = parseInt(ntr.value, 10) || 80; render(); });
+        const nov = document.getElementById('nrrOversInp');
+        if (nov) nov.addEventListener('change', () => { uiNrrOvers = parseInt(nov.value, 10) || 8; render(); });
+
+        // Career search
+        const csi = document.getElementById('careerSearchInp');
+        if (csi) csi.addEventListener('input', () => { uiCareerQuery = csi.value; render(); const el = document.getElementById('careerSearchInp'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+
+        // Sponsors controls
+        document.querySelectorAll('[data-sp-ev]').forEach(b => b.addEventListener('click', () => { uiSponsorDraftEvent = b.getAttribute('data-sp-ev'); render(); }));
+        document.querySelectorAll('[data-sp-style]').forEach(b => b.addEventListener('click', () => {
+          ensureV21Settings();
+          state.settings.sponsors[uiSponsorDraftEvent].style = b.getAttribute('data-sp-style');
+          render();
+        }));
+        const spLogo = document.getElementById('spLogoInp');
+        if (spLogo) spLogo.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          try {
+            const dataUrl = await compressImageFile(f, 128, 0.78);
+            ensureV21Settings();
+            state.settings.sponsors[uiSponsorDraftEvent].logoDataUrl = dataUrl;
+            render();
+          } catch (err) { showToast('Logo লোড করা যায়নি'); }
+        });
+        const spClr = document.getElementById('btnSpClearLogo');
+        if (spClr) spClr.addEventListener('click', () => { ensureV21Settings(); state.settings.sponsors[uiSponsorDraftEvent].logoDataUrl = ''; render(); });
+        const spReset = document.getElementById('btnSpReset');
+        if (spReset) spReset.addEventListener('click', () => { ensureV21Settings(); state.settings.sponsors[uiSponsorDraftEvent] = getDefaultSponsors()[uiSponsorDraftEvent]; saveState(); render(); showToast('Sponsor reset'); });
+        const spSave = document.getElementById('btnSpSave');
+        if (spSave) spSave.addEventListener('click', () => {
+          ensureV21Settings();
+          const cur = state.settings.sponsors[uiSponsorDraftEvent];
+          cur.enabled = !!document.getElementById('spEnabledChk')?.checked;
+          cur.name = (document.getElementById('spNameInp')?.value || '').trim();
+          cur.tagline = (document.getElementById('spTagInp')?.value || '').trim();
+          saveState();
+          render();
+          showToast('Sponsor Saved & Synced! 💰');
+        });
+
+        // Quick Settings
+        const chkW = document.getElementById('chkToggleWagon');
+        if (chkW) chkW.addEventListener('change', () => { ensureV21Settings(); state.settings.wagonWheelEnabled = chkW.checked; saveState(); showToast(chkW.checked ? 'Wagon Wheel চালু হয়েছে 🎯' : 'Wagon Wheel বন্ধ'); });
+        const bfSet = document.getElementById('btnOpenFullSettingsFromTab');
+        if (bfSet) bfSet.addEventListener('click', openSettingsModal);
+
+        // Backup controls
+        const bcs = document.getElementById('btnCreateSnap');
+        if (bcs) bcs.addEventListener('click', () => { createSafetySnapshot('Manual Backup'); render(); showToast('Backup Saved! 💾'); });
+        const brs = document.getElementById('btnRestoreSnap');
+        if (brs) brs.addEventListener('click', restoreSafetySnapshot);
+        const bej = document.getElementById('btnExportJsonBackup');
+        if (bej) bej.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `dhenga-lions-backup-${Date.now()}.json`;
+          a.click();
+          showToast('JSON Backup ডাউনলোড হচ্ছে');
+        });
+
+        // Match Photos upload & delete
+        const pfi = document.getElementById('photoFileInp');
+        if (pfi) pfi.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          const m = getMatchById(state.activeMatchId); if (!m) return;
+          try {
+            const dataUrl = await compressImageFile(f, 640, 0.65);
+            if (!Array.isArray(m.photos)) m.photos = [];
+            const cap = (document.getElementById('photoCaptionInp')?.value || '').trim() || 'Match Highlight';
+            m.photos.push({ dataUrl, caption: cap, ts: Date.now() });
+            saveState();
+            render();
+            showToast('Photo added! 📸');
+          } catch (err) { showToast('Photo আপলোড ব্যর্থ'); }
+        });
+        document.querySelectorAll('[data-del-photo]').forEach(b => b.addEventListener('click', () => {
+          const m = getMatchById(state.activeMatchId); if (!m || !Array.isArray(m.photos)) return;
+          m.photos.splice(parseInt(b.getAttribute('data-del-photo'), 10), 1);
+          saveState();
+          render();
+          showToast('Photo removed');
+        }));
+      };
+
+      // Optional Wagon Wheel prompt on 4 / 6 when enabled
+      const _origRecordBall = recordBall;
+      recordBall = function(opts) {
+        const isBoundary = opts && !opts.extraType && !opts.isWicket && (opts.batRuns === 4 || opts.batRuns === 6);
+        if (isBoundary && state.settings && state.settings.wagonWheelEnabled && typeof opts.shotZone !== 'number') {
+          openModal(`
+            <div class="space-y-3 text-center">
+              <h3 class="text-base font-black text-slate-900">🎯 ${opts.batRuns === 6 ? 'SIX' : 'FOUR'} Shot Zone?</h3>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${WW_ZONES.map(z => `<button type="button" data-ww-pick="${z.id}" class="py-2 rounded-xl bg-slate-100 hover:bg-emerald-600 hover:text-white text-xs font-extrabold transition">${z.label}</button>`).join('')}
+              </div>
+              <button type="button" id="btnWwSkip" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Skip Zone</button>
+            </div>
+          `);
+          document.querySelectorAll('[data-ww-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const zId = parseInt(btn.getAttribute('data-ww-pick'), 10);
+              closeModal();
+              _origRecordBall({ ...opts, shotZone: zId });
+            });
+          });
+          document.getElementById('btnWwSkip').addEventListener('click', () => {
+            closeModal();
+            _origRecordBall({ ...opts, shotZone: null });
+          });
+          return;
+        }
+        return _origRecordBall(opts);
+      };
+
+      // Header Tournament Switch button
+      const _swHeaderBtn = document.getElementById('btnTournamentSwitch');
+      if (_swHeaderBtn) _swHeaderBtn.addEventListener('click', openTournamentSwitcherModal);
+
+      ensureV21Settings();
+
       render();
     })();
   </script>
