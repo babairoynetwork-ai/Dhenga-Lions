@@ -841,7 +841,17 @@
           const res = await fetch(ep, { cache: 'no-store' });
           if (!res.ok) return false;
           const data = await res.json();
-          if (data && Array.isArray(data.teams) && Array.isArray(data.matches)) {
+          if (data && Array.isArray(data.teams)) {
+            // Firebase drops empty arrays ([]), so normalize missing matches/players/innings arrays
+            if (!Array.isArray(data.matches)) data.matches = [];
+            data.teams = data.teams.map(t => ({
+              ...t,
+              players: Array.isArray(t.players) ? t.players : []
+            }));
+            data.matches = data.matches.map(m => ({
+              ...m,
+              innings: Array.isArray(m.innings) ? m.innings : []
+            }));
             const keepTab = state.activeTab;
             const keepMatchId = state.activeMatchId;
             const keepCard = state.showFullScorecard;

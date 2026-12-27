@@ -1,10 +1,10 @@
-const CACHE_NAME = 'dhenga-lions-cricket-v13';
+const CACHE_NAME = 'dhenga-lions-cricket-v15';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.jpg',
+  './icon-512.png',
   './apple-touch-icon.png'
 ];
 
