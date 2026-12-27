@@ -2330,12 +2330,20 @@
         });
       }
 
+      function formatUmpires(m) {
+        if (!m) return '';
+        return [m.umpire1, m.umpire2].map(x => (x || '').trim()).filter(Boolean).join(' • ');
+      }
+
       function buildMatchShareText(m) {
         const lines = [];
         lines.push(`*${state.title}* (${m.isTest ? 'TEST MATCH' : (m.stage === 'Final' ? 'FINAL' : 'Match ' + m.number)})`);
         if (m.tossWinnerId && m.tossDecision) {
           const tw = getTeam(m.tossWinnerId);
           lines.push(`Toss: ${tw.name} won & chose to ${m.tossDecision === 'bat' ? 'Bat' : 'Bowl'} first`);
+        }
+        if (formatUmpires(m)) {
+          lines.push(`Umpires: ${formatUmpires(m)}`);
         }
         if (m.innings && m.innings.length >= 1) {
           m.innings.forEach((inn, i) => {
@@ -2363,6 +2371,7 @@
             <h3 class="text-lg font-black text-slate-900">${m.isTest ? '🧪 Test Match Complete!' : 'Match Completed!'}</h3>
             ${m.isTest ? '<div class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1 inline-block mt-1">Practice match — does not affect Points Table or NRR</div>' : ''}
             <p class="text-sm font-bold text-emerald-700 mt-1">${escapeHtml(m.resultText)}</p>
+            ${formatUmpires(m) ? `<div class="mt-2 inline-block px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold">Umpires: ${escapeHtml(formatUmpires(m))}</div>` : ''}
             ${(!IS_VIEW_ONLY && m.innings && m.innings.length > 0) ? (() => {
               const mvps = computeMatchMvpList(m);
               const opts = mvps.map(p => `<option value="${escapeHtml(p.teamId)}||${escapeHtml(p.name)}" ${m.motmName===p.name && m.motmTeamId===p.teamId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(getTeam(p.teamId).short)}) — ${p.pts} pts</option>`).join('');
@@ -2505,6 +2514,8 @@
         let matchStage = (m.stage === 'Semi-Final' || m.stage === 'Final') ? m.stage : 'League';
         let matchTheme = (m.theme && DL_LEAGUE_THEMES[m.theme]) ? m.theme : 'crimson';
         let matchCommentators = m.commentators || '';
+        let matchUmpire1 = m.umpire1 || '';
+        let matchUmpire2 = m.umpire2 || '';
 
         function renderTossModal() {
           const tA = getTeam(selA);
@@ -2549,6 +2560,16 @@
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                 <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">🎙️ Commentators (Optional, comma separated)</label>
                 <input id="smCommentators" type="text" value="${escapeHtml(matchCommentators)}" placeholder="e.g. Rahul, Sumon, Akash" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Umpire 1 (Optional)</label>
+                  <input id="smUmpire1" type="text" value="${escapeHtml(matchUmpire1)}" placeholder="e.g. Rahul Da" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Umpire 2 (Optional)</label>
+                  <input id="smUmpire2" type="text" value="${escapeHtml(matchUmpire2)}" placeholder="e.g. Sumon Da" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                 <div>
@@ -2601,6 +2622,8 @@
           const thSel = document.getElementById('smThemeSel');
           if (thSel) thSel.addEventListener('change', (e) => { matchTheme = e.target.value; });
           document.getElementById('smCommentators').addEventListener('input', (e) => { matchCommentators = e.target.value; });
+          document.getElementById('smUmpire1').addEventListener('input', (e) => { matchUmpire1 = e.target.value; });
+          document.getElementById('smUmpire2').addEventListener('input', (e) => { matchUmpire2 = e.target.value; });
           document.getElementById('smTeamA').addEventListener('change', (e) => {
             selA = e.target.value;
             if (selA === selB) selB = state.teams.find(t => t.id !== selA)?.id || selB;
@@ -2620,6 +2643,8 @@
             m.stage = matchStage;
             m.theme = matchTheme;
             m.commentators = (matchCommentators || '').trim();
+            m.umpire1 = (matchUmpire1 || '').trim();
+            m.umpire2 = (matchUmpire2 || '').trim();
             m.teamAId = selA;
             m.teamBId = selB;
             m.tossWinnerId = tossWinnerId;
@@ -3192,6 +3217,39 @@
         } catch (e) {}
       }
 
+      function shareCanvasAsPng(canvas, filename, shareTitle, shareText) {
+        if (!canvas || !canvas.toBlob) {
+          showToast('PNG share not supported on this browser.');
+          return;
+        }
+        canvas.toBlob(async (blob) => {
+          if (!blob) { showToast('Could not prepare PNG image.'); return; }
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: shareTitle || state.title || 'DHENGA LIONS Cricket Cup',
+                text: shareText || ''
+              });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          // Fallback: auto-download PNG so user can share manually on desktop/older browsers
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('Direct share unavailable — PNG downloaded to share! 📤');
+        }, 'image/png');
+      }
+
       function openWinnerPngModal(m) {
         if (!m) return;
         const tA = getTeam(m.teamAId);
@@ -3213,50 +3271,107 @@
           </div>
           <canvas id="dlPngCanvas" width="720" height="720" class="w-full rounded-xl border border-slate-200 shadow-sm mb-3"></canvas>
           <div class="flex gap-2">
-            <a id="dlPngLink" download="dhenga-lions-match-${escapeHtml(m.number)}.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download PNG</a>
-            <button type="button" onclick="window._closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+            <button type="button" id="dlPngShareBtn" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold text-center">📤 Share PNG</button>
+            <a id="dlPngLink" download="dhenga-lions-match-${escapeHtml(m.number)}.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download</a>
+            <button type="button" onclick="window._closeModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
           </div>
         `);
         const c = document.getElementById('dlPngCanvas');
         const ctx = c.getContext('2d');
-        const pal = DL_PNG_PALETTES[getMatchThemeKey(m)] || DL_PNG_PALETTES.crimson;
-        const g = ctx.createLinearGradient(0, 0, 720, 720);
-        g.addColorStop(0, pal.c1); g.addColorStop(0.55, pal.c2); g.addColorStop(1, pal.c3);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 720);
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 5; ctx.strokeRect(24, 24, 672, 672);
-        drawLogoCircleOnCanvas(ctx, 360, 82, 36);
+        // Design #6: Split Versus Poster (Crimson #7f1d1d / Indigo #1e1b4b + Gold divider)
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fillRect(0, 0, 720, 720);
+        ctx.save();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(420, 0); ctx.lineTo(290, 720); ctx.lineTo(0, 720);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Diagonal gold divider
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(420, 0); ctx.lineTo(290, 720);
+        ctx.stroke();
+
+        // Top dark pill header with circular logo
+        const stageShort = m.stage === 'Final' ? 'FINAL' : (m.stage === 'Semi-Final' ? 'SEMI-FINAL' : (m.stage === 'Super Over' ? 'SUPER OVER' : `MATCH #${m.number}`));
+        drawRoundedRect(ctx, 64, 30, 592, 68, 34, 'rgba(0,0,0,0.62)');
+        ctx.strokeStyle = 'rgba(253,224,71,0.72)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(64, 30, 592, 68, 34); ctx.stroke();
+        drawLogoCircleOnCanvas(ctx, 108, 64, 24);
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a'; ctx.font = '900 26px Inter, sans-serif';
-        ctx.fillText((state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 30), 360, 148);
-        ctx.fillStyle = pal.sub; ctx.font = '800 18px Inter, sans-serif';
-        const stageLbl = m.stage === 'Final' ? 'GRAND FINAL • OFFICIAL RESULT' : (m.stage === 'Semi-Final' ? 'SEMI-FINAL • OFFICIAL RESULT' : `MATCH #${m.number} • OFFICIAL RESULT`);
-        ctx.fillText(stageLbl, 360, 178);
-        drawRoundedRect(ctx, 56, 208, 275, 160, 22, 'rgba(255,255,255,0.12)');
-        drawRoundedRect(ctx, 389, 208, 275, 160, 22, 'rgba(255,255,255,0.10)');
-        ctx.fillStyle = '#ffffff'; ctx.font = '800 21px Inter, sans-serif';
-        ctx.fillText(tA.name.toUpperCase().slice(0, 16), 193, 254);
-        ctx.font = '900 48px Inter, sans-serif'; ctx.fillText(scA, 193, 310);
-        ctx.fillStyle = pal.sub; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(ovA, 193, 344);
-        ctx.fillStyle = '#f8fafc'; ctx.font = '800 21px Inter, sans-serif';
-        ctx.fillText(tB.name.toUpperCase().slice(0, 16), 526, 254);
-        ctx.font = '900 48px Inter, sans-serif'; ctx.fillText(scB, 526, 310);
-        ctx.fillStyle = pal.sub; ctx.font = '600 18px Inter, sans-serif'; ctx.fillText(ovB, 526, 344);
-        ctx.fillStyle = pal.accent; ctx.font = '900 24px Inter, sans-serif'; ctx.fillText('VS', 360, 298);
-        drawRoundedRect(ctx, 64, 404, 592, 88, 20, pal.accent);
-        ctx.fillStyle = pal.accentText; ctx.font = '900 24px Inter, sans-serif';
-        ctx.fillText((m.resultText || 'MATCH COMPLETED').toUpperCase().slice(0, 34), 360, 457);
+        ctx.fillStyle = '#fde047'; ctx.font = '900 20px Inter, sans-serif';
+        ctx.fillText(`${(state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 24)} • ${stageShort}`, 382, 71);
+
+        // Team A (left crimson half)
+        const wrapTeam = (name) => {
+          const words = name.toUpperCase().split(/\s+/).filter(Boolean);
+          if (words.length <= 1) return [name.toUpperCase().slice(0, 14), ''];
+          const mid = Math.ceil(words.length / 2);
+          return [words.slice(0, mid).join(' ').slice(0, 14), words.slice(mid).join(' ').slice(0, 14)];
+        };
+        const [a1, a2] = wrapTeam(tA.name);
+        ctx.fillStyle = '#fef08a'; ctx.font = '900 22px Inter, sans-serif';
+        ctx.fillText(a1, 178, 206);
+        if (a2) ctx.fillText(a2, 178, 234);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 56px Inter, sans-serif';
+        ctx.fillText(scA, 178, 304);
+        ctx.fillStyle = '#fecaca'; ctx.font = '700 18px Inter, sans-serif';
+        ctx.fillText(ovA, 178, 338);
+
+        // Team B (right indigo half)
+        const [b1, b2] = wrapTeam(tB.name);
+        ctx.fillStyle = '#93c5fd'; ctx.font = '900 22px Inter, sans-serif';
+        ctx.fillText(b1, 542, 206);
+        if (b2) ctx.fillText(b2, 542, 234);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 56px Inter, sans-serif';
+        ctx.fillText(scB, 542, 304);
+        ctx.fillStyle = '#bfdbfe'; ctx.font = '700 18px Inter, sans-serif';
+        ctx.fillText(ovB, 542, 338);
+
+        // Central circular VS badge
+        ctx.beginPath(); ctx.arc(360, 268, 38, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a'; ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = '900 24px Inter, sans-serif';
+        ctx.fillText('VS', 360, 277);
+
+        // Bold yellow result banner
+        drawRoundedRect(ctx, 48, 404, 624, 86, 18, '#fde047');
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 24px Inter, sans-serif';
+        ctx.fillText((m.resultText || 'MATCH COMPLETED').toUpperCase().slice(0, 34), 360, 456);
+
+        // Dark Player of the Match card
         if (m.motmName) {
-          drawRoundedRect(ctx, 130, 520, 460, 98, 18, 'rgba(0,0,0,0.34)');
-          ctx.fillStyle = '#fde68a'; ctx.font = '800 17px Inter, sans-serif';
-          ctx.fillText('MAN OF THE MATCH', 360, 557);
-          ctx.fillStyle = '#ffffff'; ctx.font = '900 26px Inter, sans-serif';
-          ctx.fillText(`${m.motmName.toUpperCase()} (${getTeam(m.motmTeamId).short})`, 360, 596);
+          drawRoundedRect(ctx, 96, 518, 528, 92, 18, 'rgba(0,0,0,0.62)');
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(96, 518, 528, 92, 18); ctx.stroke();
+          ctx.fillStyle = '#fde047'; ctx.font = '800 14px Inter, sans-serif';
+          ctx.fillText('PLAYER OF THE MATCH', 360, 552);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 23px Inter, sans-serif';
+          ctx.fillText(`${m.motmName.toUpperCase()} (${getTeam(m.motmTeamId).short})`, 360, 588);
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.font = '600 14px Inter, sans-serif';
-        ctx.fillText('Scored Live with DHENGA LIONS App', 360, 652);
-        ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Inter, sans-serif';
-        ctx.fillText('Designed by Babai Roy', 360, 676);
+
+        // Bottom credits (NO umpires on Winner Card PNG)
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '600 14px Inter, sans-serif';
+        ctx.fillText('Scored Live with DHENGA LIONS App', 360, 654);
+        ctx.fillStyle = '#fde047'; ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText('Designed by Babai Roy', 360, 680);
         document.getElementById('dlPngLink').href = c.toDataURL('image/png');
+        const shareBtnW = document.getElementById('dlPngShareBtn');
+        if (shareBtnW) {
+          shareBtnW.addEventListener('click', () => {
+            shareCanvasAsPng(
+              c,
+              `dhenga-lions-match-${m.number}.png`,
+              `${state.title || 'DHENGA LIONS Cricket Cup'} — Match #${m.number}`,
+              m.resultText ? `${m.resultText} | ${tA.short} ${scA} vs ${tB.short} ${scB}` : `${tA.short} vs ${tB.short}`
+            );
+          });
+        }
       }
 
       function openPointsPngModal() {
@@ -3268,51 +3383,94 @@
           </div>
           <canvas id="dlPtsCanvas" width="720" height="720" class="w-full rounded-xl border border-slate-200 shadow-sm mb-3"></canvas>
           <div class="flex gap-2">
-            <a id="dlPtsLink" download="dhenga-lions-points-table.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download PNG</a>
-            <button type="button" onclick="window._closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+            <button type="button" id="dlPtsShareBtn" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold text-center">📤 Share PNG</button>
+            <a id="dlPtsLink" download="dhenga-lions-points-table.png" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center">⬇ Download</a>
+            <button type="button" onclick="window._closeModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
           </div>
         `);
         const c = document.getElementById('dlPtsCanvas');
         const ctx = c.getContext('2d');
-        const palKey = document.body.getAttribute('data-dl-theme') || 'crimson';
-        const pal = DL_PNG_PALETTES[palKey] || DL_PNG_PALETTES.crimson;
-        ctx.fillStyle = pal.c1; ctx.fillRect(0, 0, 720, 720);
-        const g = ctx.createLinearGradient(0, 0, 720, 155);
-        g.addColorStop(0, pal.c2); g.addColorStop(1, pal.c3);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 155);
-        drawLogoCircleOnCanvas(ctx, 84, 78, 34);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fde68a'; ctx.font = '900 27px Inter, sans-serif';
-        ctx.fillText((state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 26), 388, 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = '800 21px Inter, sans-serif';
-        ctx.fillText('OFFICIAL POINTS TABLE', 388, 108);
+        // Design #3: IPL Electric Broadcast
+        const bg = ctx.createLinearGradient(0, 0, 720, 720);
+        bg.addColorStop(0, '#071438'); bg.addColorStop(0.55, '#0b2259'); bg.addColorStop(1, '#08102a');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 720);
+
+        // Diagonal cyan broadcast stripe
+        ctx.save();
+        ctx.fillStyle = 'rgba(56,189,248,0.08)';
+        ctx.beginPath(); ctx.moveTo(460, 0); ctx.lineTo(720, 0); ctx.lineTo(540, 720); ctx.lineTo(310, 720); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        // Outer cyan rounded border
+        ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(20, 20, 680, 680, 24); ctx.stroke();
+
+        // Header with circular logo
+        drawLogoCircleOnCanvas(ctx, 84, 92, 32);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fde047'; ctx.font = '900 26px Inter, sans-serif';
+        ctx.fillText((state.title || 'DHENGA LIONS CRICKET CUP').toUpperCase().slice(0, 26), 134, 86);
+        ctx.fillStyle = '#7dd3fc'; ctx.font = '800 17px Inter, sans-serif';
+        ctx.fillText('LIVE STANDINGS  •  POINTS TABLE', 134, 114);
+
+        // Column header bar
+        drawRoundedRect(ctx, 32, 174, 656, 40, 12, 'rgba(56,189,248,0.22)');
         const headers = ['#', 'TEAM', 'M', 'W', 'L', 'PTS', 'NRR'];
-        const xs = [58, 108, 370, 425, 480, 545, 635];
-        ctx.fillStyle = '#94a3b8'; ctx.font = '800 18px Inter, sans-serif'; ctx.textAlign = 'left';
-        headers.forEach((h, i) => ctx.fillText(h, xs[i], 200));
-        rows.forEach((r, idx) => {
-          const y = 262 + idx * 72;
+        const xs = [64, 112, 382, 434, 486, 548, 636];
+        ctx.fillStyle = '#fde047'; ctx.font = '800 15px Inter, sans-serif'; ctx.textAlign = 'left';
+        headers.forEach((h, i) => ctx.fillText(h, i === 6 ? xs[i] - 10 : xs[i], 200));
+
+        const maxVisible = Math.min(rows.length, 6);
+        const stepY = maxVisible > 5 ? 68 : 72;
+        rows.slice(0, maxVisible).forEach((r, idx) => {
+          const y = 260 + idx * stepY;
           const top2 = idx < 2;
-          drawRoundedRect(ctx, 32, y - 38, 656, 58, 14, top2 ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.06)');
-          ctx.fillStyle = top2 ? '#34d399' : '#cbd5e1'; ctx.font = '900 22px Inter, sans-serif';
+          drawRoundedRect(ctx, 32, y - 38, 656, 58, 14, top2 ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.07)');
+          ctx.strokeStyle = top2 ? '#38bdf8' : 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = top2 ? 1.8 : 1;
+          ctx.beginPath(); ctx.roundRect(32, y - 38, 656, 58, 14); ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = top2 ? '#38bdf8' : '#94a3b8'; ctx.font = '900 20px Inter, sans-serif';
           ctx.fillText(String(idx + 1), xs[0], y);
-          ctx.fillStyle = '#ffffff'; ctx.font = '800 21px Inter, sans-serif';
+          ctx.fillStyle = '#ffffff'; ctx.font = '800 19px Inter, sans-serif';
           ctx.fillText(r.team.name.slice(0, 16), xs[1], y);
-          ctx.fillStyle = '#e2e8f0'; ctx.font = '700 20px Inter, sans-serif';
+
+          if (top2) {
+            drawRoundedRect(ctx, 320, y - 20, 32, 24, 6, '#facc15');
+            ctx.fillStyle = '#08102a'; ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('Q', 336, y - 3);
+          }
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#e0f2fe'; ctx.font = '700 18px Inter, sans-serif';
           ctx.fillText(String(r.played), xs[2], y);
           ctx.fillText(String(r.won), xs[3], y);
           ctx.fillText(String(r.lost), xs[4], y);
-          ctx.fillStyle = '#fde68a'; ctx.font = '900 22px Inter, sans-serif';
-          ctx.fillText(String(r.pts), xs[5], y);
+          ctx.fillStyle = '#fde047'; ctx.font = '900 21px Inter, sans-serif';
+          ctx.fillText(String(r.pts), xs[5] + 4, y);
           const nrrTxt = `${r.nrr >= 0 ? '+' : ''}${r.nrr.toFixed(3)}`;
-          ctx.fillStyle = r.nrr >= 0 ? '#34d399' : '#f87171'; ctx.font = '800 18px Inter, sans-serif';
-          ctx.fillText(nrrTxt, xs[6] - 20, y);
+          ctx.fillStyle = r.nrr >= 0 ? '#4ade80' : '#fb7185'; ctx.font = '800 16px Inter, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(nrrTxt, 670, y);
         });
-        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.textAlign = 'center'; ctx.font = '600 15px Inter, sans-serif';
-        ctx.fillText('Top 2 Qualify for Grand Final • Live DHENGA LIONS App', 360, 660);
-        ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Inter, sans-serif';
-        ctx.fillText('Designed by Babai Roy', 360, 686);
+
+        ctx.fillStyle = 'rgba(186,230,253,0.68)'; ctx.textAlign = 'center'; ctx.font = '600 14px Inter, sans-serif';
+        ctx.fillText('Top 2 Qualify for Grand Final  •  Live DHENGA LIONS App', 360, 654);
+        ctx.fillStyle = '#fde047'; ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText('Designed by Babai Roy', 360, 680);
         document.getElementById('dlPtsLink').href = c.toDataURL('image/png');
+        const shareBtnP = document.getElementById('dlPtsShareBtn');
+        if (shareBtnP) {
+          shareBtnP.addEventListener('click', () => {
+            shareCanvasAsPng(
+              c,
+              'dhenga-lions-points-table.png',
+              `${state.title || 'DHENGA LIONS Cricket Cup'} — Points Table`,
+              `Latest Points Table — ${state.title || 'DHENGA LIONS Cricket Cup'}`
+            );
+          });
+        }
       }
 
       
@@ -3861,7 +4019,7 @@
                   ${fow.length ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div><div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div></div>` : ''}
                   ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">🎙 Auto Commentary (Last 6 Balls)</div>${recentComm}</div>` : ''}
                 </div>`;
-            }).join('');
+            }).join('') + (formatUmpires(m) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-500 uppercase text-[10px]">Match Umpires</span><span class="font-extrabold text-slate-900 text-right">${escapeHtml(formatUmpires(m))}</span></div>` : '');
           } else if (scTab === 'partnerships') {
             const selInn = m.innings[pInnIdx] || m.innings[0];
             const detParts = computeDetailedPartnerships(selInn);
@@ -4006,6 +4164,7 @@
               const scPart = lSt ? ` ${lSt.runs}(${lSt.balls})` : '';
               return `<div class="mt-1.5 text-[11px] font-semibold text-white/80 truncate">Last Wkt: <b class="text-white">${escapeHtml(last.name)}</b>${scPart} — ${last.score}/${last.wkt} (${last.ov} ov)</div>`;
             })()}
+            ${formatUmpires(m) ? `<div class="mt-1.5 text-[11px] font-semibold text-amber-200/95 truncate border-t border-white/10 pt-1.5">Umpires: <b class="text-white">${escapeHtml(formatUmpires(m))}</b></div>` : ''}
             ${chaseBar}
           </div>
 
@@ -4801,6 +4960,8 @@
             const curStage = (m.stage === 'Semi-Final' || m.stage === 'Final') ? m.stage : 'League';
             const curTheme = (m.theme && DL_LEAGUE_THEMES[m.theme]) ? m.theme : 'crimson';
             const curComm = m.commentators || '';
+            const curUmp1 = m.umpire1 || '';
+            const curUmp2 = m.umpire2 || '';
             const ovOpts = Array.from({ length: 15 }, (_, i) => i + 1).map(ov => `<option value="${ov}" ${curOv===ov?'selected':''}>${ov} Over${ov===1?'':'s'}</option>`).join('');
             const thOpts = Object.entries(DL_LEAGUE_THEMES).map(([k, v]) => `<option value="${k}" ${curTheme===k?'selected':''}>${escapeHtml(v.name)}</option>`).join('');
             openModal(`
@@ -4832,6 +4993,16 @@
                   <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">🎙️ Commentators (comma separated)</label>
                   <input id="liveCommInp" type="text" value="${escapeHtml(curComm)}" placeholder="e.g. Rahul, Sumon, Akash" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white" />
                 </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Umpire 1 (Optional)</label>
+                    <input id="liveUmp1Inp" type="text" value="${escapeHtml(curUmp1)}" placeholder="e.g. Rahul Da" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Umpire 2 (Optional)</label>
+                    <input id="liveUmp2Inp" type="text" value="${escapeHtml(curUmp2)}" placeholder="e.g. Sumon Da" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white" />
+                  </div>
+                </div>
               </div>
               <button type="button" id="btnSaveLiveInfo" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save & Sync Live</button>
             `);
@@ -4845,6 +5016,8 @@
               m.stage = stEl.value;
               m.theme = document.getElementById('liveThemeSel').value;
               m.commentators = (document.getElementById('liveCommInp').value || '').trim();
+              m.umpire1 = (document.getElementById('liveUmp1Inp').value || '').trim();
+              m.umpire2 = (document.getElementById('liveUmp2Inp').value || '').trim();
               const inn = getCurrentInnings(m);
               if (inn) recomputeInningsFromBalls(m, inn);
               saveState(); closeModal(); render();
