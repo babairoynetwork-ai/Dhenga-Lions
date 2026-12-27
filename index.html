@@ -163,31 +163,69 @@
     @keyframes dlSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .dl-spin { animation: dlSpin 0.8s linear infinite; }
 
-    /* v10 IPL Broadcast Celebration Banner */
+    /* v17 Star Sports Slash Broadcast Celebration Banner (Option #2, Gold-Pink Blast for SIX) */
     .ipl-cel-banner {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 18px; border-radius: 999px;
-      color: #ffffff; font-weight: 900; letter-spacing: 0.04em;
-      box-shadow: 0 18px 40px -10px rgba(0,0,0,0.55), 0 0 0 2px rgba(255,255,255,0.28) inset;
-      position: relative; overflow: hidden;
-      animation: iplBannerIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      display: inline-flex; align-items: stretch;
+      transform: skewX(-12deg);
+      border-radius: 8px; overflow: hidden;
+      box-shadow: 0 18px 36px -10px rgba(0,0,0,0.72);
+      position: relative;
+      max-width: 96%;
+      animation: iplSlashIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .ipl-cel-banner::after {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.38) 50%, transparent 80%);
+      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
       transform: translateX(-100%);
-      animation: dlGoldShimmer 1.05s ease-out 2;
+      animation: dlGoldShimmer 0.95s ease-out 2;
       pointer-events: none;
     }
-    .ipl-cel-four { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #38bdf8 100%); }
-    .ipl-cel-six { background: linear-gradient(135deg, #78350f 0%, #d97706 50%, #fbbf24 100%); color: #1c1917; }
-    .ipl-cel-wicket { background: linear-gradient(135deg, #450a0a 0%, #b91c1c 55%, #ef4444 100%); }
-    .ipl-cel-fifty { background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #34d399 100%); }
-    .ipl-cel-hattrick { background: linear-gradient(135deg, #3b0764 0%, #7c3aed 55%, #f59e0b 100%); }
-    @keyframes iplBannerIn {
-      0% { opacity: 0; transform: translateY(-20px) scale(0.86); }
-      65% { opacity: 1; transform: translateY(3px) scale(1.04); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    .cel-slash-num {
+      padding: 10px 16px;
+      font-size: 28px; font-weight: 900; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      min-width: 54px; flex-shrink: 0;
+    }
+    .cel-slash-num > span { transform: skewX(12deg); display: inline-block; }
+    .cel-slash-body {
+      padding: 8px 18px 8px 14px;
+      background: #1e293b; color: #f8fafc;
+      display: flex; flex-direction: column; justify-content: center;
+      min-width: 0;
+    }
+    .cel-slash-unskew { transform: skewX(12deg); display: flex; flex-direction: column; line-height: 1.18; }
+    .cel-slash-title { font-size: 15px; font-weight: 900; letter-spacing: 0.05em; }
+    .cel-slash-sub { font-size: 11px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+
+    /* FOUR (4): Cyan / Blue */
+    .ipl-cel-four { border-right: 5px solid #38bdf8; }
+    .ipl-cel-four .cel-slash-num { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #f8fafc; }
+    .ipl-cel-four .cel-slash-title { color: #bae6fd; }
+
+    /* SIX (6): Gold-Pink Blast */
+    .ipl-cel-six { border-right: 5px solid #e879f9; }
+    .ipl-cel-six .cel-slash-num { background: linear-gradient(135deg, #facc15, #db2777); color: #f8fafc; }
+    .ipl-cel-six .cel-slash-title { color: #fde047; }
+
+    /* WICKET (W): Red */
+    .ipl-cel-wicket { border-right: 5px solid #fb7185; }
+    .ipl-cel-wicket .cel-slash-num { background: linear-gradient(135deg, #fb7185, #dc2626); color: #f8fafc; }
+    .ipl-cel-wicket .cel-slash-title { color: #fecdd3; }
+
+    /* FIFTY (50): Emerald */
+    .ipl-cel-fifty { border-right: 5px solid #34d399; }
+    .ipl-cel-fifty .cel-slash-num { background: linear-gradient(135deg, #34d399, #059669); color: #f8fafc; }
+    .ipl-cel-fifty .cel-slash-title { color: #a7f3d0; }
+
+    /* HAT-TRICK (3W): Violet-Gold */
+    .ipl-cel-hattrick { border-right: 5px solid #f59e0b; }
+    .ipl-cel-hattrick .cel-slash-num { background: linear-gradient(135deg, #a855f7, #f59e0b); color: #f8fafc; }
+    .ipl-cel-hattrick .cel-slash-title { color: #fde047; }
+
+    @keyframes iplSlashIn {
+      0% { opacity: 0; transform: translateY(-18px) skewX(-12deg) scale(0.88); }
+      65% { opacity: 1; transform: translateY(3px) skewX(-12deg) scale(1.03); }
+      100% { opacity: 1; transform: translateY(0) skewX(-12deg) scale(1); }
     }
     .pp-badge {
       display: inline-flex; align-items: center; gap: 3px;
@@ -553,20 +591,22 @@
         if (!root) return;
         if (!evt || !evt.type) { root.innerHTML = ''; return; }
         const map = {
-          four:     { cls: 'ipl-cel-four',     icon: '⚡', title: 'FOUR!',        sub: `${evt.player || 'Batter'} hits a cracking boundary!` },
-          six:      { cls: 'ipl-cel-six',      icon: '🚀', title: 'MAXIMUM SIX!', sub: `${evt.player || 'Batter'} sends it out of the park!` },
-          wicket:   { cls: 'ipl-cel-wicket',   icon: '🔥', title: 'OUT! WICKET!', sub: `${evt.player || 'Bowler'} strikes!` },
-          fifty:    { cls: 'ipl-cel-fifty',    icon: '🏏', title: 'HALF CENTURY!',sub: `${evt.player || 'Batter'} reaches 50+!` },
-          hattrick: { cls: 'ipl-cel-hattrick', icon: '🎩', title: 'HAT-TRICK!',   sub: `3 in 3 by ${evt.player || 'Bowler'}!` }
+          four:     { cls: 'ipl-cel-four',     num: '4',  title: 'BOUNDARY FOUR!', sub: `${evt.player || 'Batter'} hits a cracking boundary!` },
+          six:      { cls: 'ipl-cel-six',      num: '6',  title: 'MAXIMUM SIX!',   sub: `${evt.player || 'Batter'} sends it out of the park!` },
+          wicket:   { cls: 'ipl-cel-wicket',   num: 'W',  title: 'WICKET!',        sub: `${evt.player || 'Bowler'} strikes!` },
+          fifty:    { cls: 'ipl-cel-fifty',    num: '50', title: 'HALF CENTURY!',  sub: `${evt.player || 'Batter'} reaches 50+!` },
+          hattrick: { cls: 'ipl-cel-hattrick', num: '3W', title: 'HAT-TRICK!',     sub: `3 in 3 by ${evt.player || 'Bowler'}!` }
         };
         const cfg = map[evt.type];
         if (!cfg) { root.innerHTML = ''; return; }
         root.innerHTML = `
-          <div class="ipl-cel-banner ${cfg.cls} max-w-sm w-full justify-center text-left">
-            <span class="text-2xl leading-none shrink-0">${cfg.icon}</span>
-            <div class="min-w-0 leading-tight">
-              <div class="text-sm sm:text-base font-black tracking-wide">${escapeHtml(cfg.title)}</div>
-              <div class="text-[10.5px] font-bold opacity-90 truncate">${escapeHtml(cfg.sub)}</div>
+          <div class="ipl-cel-banner ${cfg.cls}">
+            <div class="cel-slash-num"><span>${cfg.num}</span></div>
+            <div class="cel-slash-body">
+              <div class="cel-slash-unskew">
+                <div class="cel-slash-title">${escapeHtml(cfg.title)}</div>
+                <div class="cel-slash-sub">${escapeHtml(cfg.sub)}</div>
+              </div>
             </div>
           </div>
         `;
@@ -747,7 +787,8 @@
       }
 
       function getFirebaseEndpoint() {
-        const raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || DEFAULT_FIREBASE_URL || '').trim().replace(/\/$/, '');
+        let raw = ((state.settings && state.settings.firebaseUrl) || URL_DB || DEFAULT_FIREBASE_URL || '').trim();
+        raw = raw.replace(/\/dhenga_lions_cup\.json$/i, '').replace(/\.json$/i, '').replace(/\/+$/, '');
         if (!raw || !raw.startsWith('https://')) return '';
         return `${raw}/dhenga_lions_cup.json`;
       }
@@ -809,10 +850,12 @@
         return copy;
       }
 
+      let lastCloudError = '';
       function pushStateToFirebase(immediate) {
-        if (IS_VIEW_ONLY || !adminUnlocked) return Promise.resolve(false);
+        if (IS_VIEW_ONLY) { lastCloudError = 'View-Only মোড — আপলোড বন্ধ'; return Promise.resolve(false); }
+        if (!adminUnlocked) { lastCloudError = 'Admin PIN লক — আনলক করুন'; return Promise.resolve(false); }
         const ep = getFirebaseEndpoint();
-        if (!ep) return Promise.resolve(false);
+        if (!ep) { lastCloudError = 'Firebase URL ভুল বা খালি'; return Promise.resolve(false); }
         clearTimeout(syncTimer);
         const doPut = () => {
           updateCloudSyncUI('syncing');
@@ -821,10 +864,18 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(buildCloudPayload())
           }).then(res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (!res.ok) {
+              const hint = (res.status === 401 || res.status === 403) ? ' (Rules অনুমতি নেই)'
+                : res.status === 404 ? ' (URL ভুল)'
+                : res.status === 413 ? ' (ডাটা খুব বড়)' : '';
+              throw new Error('HTTP ' + res.status + hint);
+            }
+            lastCloudError = '';
             updateCloudSyncUI('saved');
             return true;
-          }).catch(() => {
+          }).catch(err => {
+            const msg = (err && err.message) ? err.message : 'Network Error';
+            lastCloudError = msg;
             updateCloudSyncUI('error');
             return false;
           });
@@ -835,9 +886,11 @@
         });
       }
 
+      let voPullInFlight = false;
       async function pullStateFromFirebase() {
         const ep = getFirebaseEndpoint();
         if (!ep) return false;
+        voPullInFlight = true;
         try {
           const res = await fetch(ep, { cache: 'no-store' });
           if (!res.ok) return false;
@@ -882,6 +935,9 @@
             return true;
           }
         } catch (e) {}
+        finally {
+          voPullInFlight = false;
+        }
         return false;
       }
 
@@ -1958,6 +2014,18 @@
       }
 
       // --- Modals ---
+      function getRemainingBatters(batTeam, inn) {
+        if (!batTeam || !inn) return [];
+        const stats = inn.battingStats || {};
+        return (batTeam.players || []).filter(p => {
+          if (!p) return false;
+          if (p === inn.striker || p === inn.nonStriker) return false;
+          const st = stats[p];
+          if (st && st.out) return false;
+          return true;
+        });
+      }
+
       function openWicketModal() {
         const m = getMatchById(state.activeMatchId);
         const inn = getCurrentInnings(m);
@@ -1968,10 +2036,11 @@
         const willBeAllOut = (inn.wickets + 1) >= state.settings.maxWickets;
         const isFreeHitBall = !!inn.isFreeHit && (state.settings.freeHitOnNoBall !== false);
 
-        const suggestions = batTeam.players.filter(p => !inn.battingStats[p]);
-        const suggChips = suggestions.map(p =>
-          `<button type="button" data-pick-next="${escapeHtml(p)}" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-medium text-slate-700">${escapeHtml(p)}</button>`
-        ).join('');
+        const suggestions = getRemainingBatters(batTeam, inn);
+        const suggChips = suggestions.map(p => {
+          const isRh = inn.battingStats && inn.battingStats[p] && inn.battingStats[p].outText === 'retired hurt';
+          return `<button type="button" data-pick-next="${escapeHtml(p)}" class="px-2.5 py-1 rounded-full ${isRh ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300' : 'bg-slate-100 hover:bg-emerald-100 text-slate-700'} text-xs font-semibold">${escapeHtml(p)}${isRh ? ' (Ret. Hurt)' : ''}</button>`;
+        }).join('') + `<button type="button" id="btnWkAddNewBat" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add New</button>`;
 
         openModal(`
           <div class="flex items-center justify-between mb-3">
@@ -2024,9 +2093,12 @@
               </div>
             ` : `
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">New Batsman Name</label>
-                <input id="wkNextBat" type="text" placeholder="e.g. ${escapeHtml(suggestions[0] || 'Batter ' + (inn.wickets + 2))}" value="${escapeHtml(suggestions[0] || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                ${suggChips ? `<div class="flex flex-wrap gap-1.5 mt-2">${suggChips}</div>` : ''}
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-600">New Batsman (বাকি: ${suggestions.length} জন)</label>
+                  <span class="text-[10px] font-bold text-slate-400">Out হওয়া নাম বাদ</span>
+                </div>
+                <input id="wkNextBat" type="text" placeholder="নতুন ব্যাটারের নাম লিখুন বা নিচে থেকে বাছুন..." value="${escapeHtml(suggestions[0] || '')}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <div class="flex flex-wrap gap-1.5 mt-2">${suggChips}</div>
               </div>
             `}
             <div class="flex gap-2 pt-2">
@@ -2046,6 +2118,17 @@
             btn.className = 'wk-run-btn py-1.5 rounded-lg border text-xs font-bold bg-slate-900 text-white border-slate-900';
           });
         });
+        const btnWkAddNew = document.getElementById('btnWkAddNewBat');
+        if (btnWkAddNew) {
+          btnWkAddNew.addEventListener('click', () => {
+            const inp = document.getElementById('wkNextBat');
+            if (inp) {
+              inp.value = '';
+              inp.placeholder = 'নতুন ব্যাটারের নাম লিখুন...';
+              inp.focus();
+            }
+          });
+        }
         document.querySelectorAll('[data-pick-next]').forEach(btn => {
           btn.addEventListener('click', () => {
             const inp = document.getElementById('wkNextBat');
@@ -2372,6 +2455,80 @@
         return lines.join('\n');
       }
 
+      function computeMotmBreakdown(m, teamId, name) {
+        if (!m || !m.innings || !name) return null;
+        let pts = 0, runs = 0, balls = 0, fours = 0, sixes = 0;
+        let wickets = 0, bowlRuns = 0, legalBalls = 0, maidens = 0;
+        const chips = [];
+        m.innings.forEach(inn => {
+          const bst = inn.battingStats && inn.battingStats[name];
+          if (inn.battingTeamId === teamId && bst && (bst.balls > 0 || bst.runs > 0 || bst.out)) {
+            runs += bst.runs || 0;
+            balls += bst.balls || 0;
+            fours += bst.fours || 0;
+            sixes += bst.sixes || 0;
+            pts += (bst.runs || 0);
+            if (bst.runs > 0) chips.push({ k: `${bst.runs} রান`, v: `+${bst.runs}` });
+            if ((bst.fours || 0) > 0) { pts += bst.fours; chips.push({ k: `${bst.fours}× চার`, v: `+${bst.fours}` }); }
+            if ((bst.sixes || 0) > 0) { pts += bst.sixes * 2; chips.push({ k: `${bst.sixes}× ছক্কা`, v: `+${bst.sixes * 2}` }); }
+            if (bst.runs >= 50) { pts += 10; chips.push({ k: '50+ বোনাস', v: '+10' }); }
+            else if (bst.runs >= 25) { pts += 5; chips.push({ k: '25+ বোনাস', v: '+5' }); }
+            if (bst.balls >= 6 && ((bst.runs / bst.balls) * 100) >= 150) { pts += 5; chips.push({ k: 'SR ≥ 150', v: '+5' }); }
+            if (bst.out && bst.runs === 0) { pts -= 2; chips.push({ k: 'ডাক পেনাল্টি', v: '-2' }); }
+          }
+          const bwst = inn.bowlingStats && inn.bowlingStats[name];
+          if (inn.bowlingTeamId === teamId && bwst && (bwst.legalBalls > 0 || bwst.wickets > 0)) {
+            wickets += bwst.wickets || 0;
+            bowlRuns += bwst.runs || 0;
+            legalBalls += bwst.legalBalls || 0;
+            if ((bwst.wickets || 0) > 0) { pts += bwst.wickets * 25; chips.push({ k: `${bwst.wickets} উইকেট`, v: `+${bwst.wickets * 25}` }); }
+            const md = countMaidensForBowler(inn, name);
+            maidens += md;
+            if (md > 0) { pts += md * 10; chips.push({ k: `${md} মেইডেন`, v: `+${md * 10}` }); }
+            if (bwst.wickets >= 3) { pts += 10; chips.push({ k: '3W+ বোনাস', v: '+10' }); }
+            else if (bwst.wickets === 2) { pts += 5; chips.push({ k: '2W বোনাস', v: '+5' }); }
+            if (bwst.legalBalls >= 6 && ((bwst.runs * 6) / bwst.legalBalls) <= 6.0) { pts += 5; chips.push({ k: 'Econ ≤ 6.0', v: '+5' }); }
+          }
+        });
+        const parts = [];
+        if (balls > 0 || runs > 0) {
+          let batTxt = `ব্যাট হাতে ${runs}(${balls})`;
+          const bd = [];
+          if (fours > 0) bd.push(`${fours} চার`);
+          if (sixes > 0) bd.push(`${sixes} ছক্কা`);
+          if (bd.length) batTxt += ` (${bd.join(', ')})`;
+          parts.push(batTxt);
+        }
+        if (legalBalls > 0 || wickets > 0) {
+          parts.push(`বল হাতে ${wickets}/${bowlRuns} (${formatOvers(legalBalls)} ওভার)`);
+        }
+        const summary = parts.length
+          ? `${parts.join(' আর ')} — সর্বোচ্চ পারফরম্যান্স পয়েন্ট পাওয়ায় সেরা নির্বাচিত।`
+          : 'ম্যাচের পারফরম্যান্সের ভিত্তিতে সেরা নির্বাচিত।';
+        return { pts, summary, chips };
+      }
+
+      function renderMotmReasonCardHtml(m) {
+        if (!m || !m.motmName || !m.motmTeamId) return '';
+        const bd = computeMotmBreakdown(m, m.motmTeamId, m.motmName);
+        if (!bd) return '';
+        const team = getTeam(m.motmTeamId);
+        const chipsHtml = bd.chips.map(c =>
+          `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-200 bg-slate-950/70 border border-slate-400/30 rounded-full px-2.5 py-0.5 tabular-nums">${escapeHtml(c.k)}: <b class="text-yellow-300">${escapeHtml(c.v)}</b></span>`
+        ).join('');
+        return `
+          <div class="rounded-2xl p-3.5 text-left border border-yellow-400/45 shadow-lg" style="background:linear-gradient(135deg,#1e1b4b,#172554);">
+            <div class="text-[10px] font-black tracking-wider uppercase text-yellow-300 mb-1">MAN OF THE MATCH — পয়েন্ট হিসাব</div>
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+              <div class="text-sm sm:text-base font-black text-white">${escapeHtml(m.motmName)} <span class="text-xs font-bold text-slate-300">(${escapeHtml(team.name || team.short || '')})</span></div>
+              <span class="text-[11px] font-black bg-yellow-400 text-slate-950 px-2.5 py-0.5 rounded-full whitespace-nowrap tabular-nums">মোট ${bd.pts} pts</span>
+            </div>
+            <div class="text-[11.5px] font-semibold text-slate-200 leading-snug mb-2">${escapeHtml(bd.summary)}</div>
+            ${chipsHtml ? `<div class="flex flex-wrap gap-1.5">${chipsHtml}</div>` : ''}
+          </div>
+        `;
+      }
+
       function openMatchSummaryModal(m) {
         const shareText = buildMatchShareText(m);
         openModal(`
@@ -2390,7 +2547,8 @@
                 <label class="block text-[10px] font-black text-amber-800 uppercase mb-1">🏅 Man of the Match (+10 MVP pts)</label>
                 <select id="motmSelect" class="w-full border border-amber-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">${opts}</select>
               </div>` : '';
-            })() : (m.motmName ? `<div class="mt-2 inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">🏅 MOTM: ${escapeHtml(m.motmName)}</div>` : '')}
+            })() : ''}
+            <div id="summaryMotmReason" class="mt-3">${(m.motmName && m.motmTeamId) ? renderMotmReasonCardHtml(m) : ''}</div>
           </div>
           <pre id="summarySharePre" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-mono mb-4">${escapeHtml(shareText)}</pre>
           <div class="space-y-2">
@@ -2408,6 +2566,8 @@
             const [tid, nm] = motmSel.value.split('||');
             m.motmTeamId = tid;
             m.motmName = nm;
+            const rBox = document.getElementById('summaryMotmReason');
+            if (rBox) rBox.innerHTML = renderMotmReasonCardHtml(m);
             saveState();
             const pre = document.getElementById('summarySharePre');
             if (pre) pre.textContent = buildMatchShareText(m);
@@ -3108,23 +3268,31 @@
         if (!m || !inn || IS_VIEW_ONLY) return;
         const current = role === 'striker' ? inn.striker : inn.nonStriker;
         const batTeam = getTeam(inn.battingTeamId);
-        const pool = (batTeam.players || []).filter(p => p !== inn.striker && p !== inn.nonStriker);
-        const opts = pool.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        const pool = getRemainingBatters(batTeam, inn);
+        const opts = pool.map(p => {
+          const isRh = inn.battingStats && inn.battingStats[p] && inn.battingStats[p].outText === 'retired hurt';
+          return `<option value="${escapeHtml(p)}">${escapeHtml(p)}${isRh ? ' (Ret. Hurt)' : ''}</option>`;
+        }).join('');
         openModal(`
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-base font-extrabold text-amber-800">🩹 Retired Hurt / Batter Change</h3>
             <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
           </div>
           <p class="text-xs text-slate-600 mb-3"><b>${escapeHtml(current)}</b> আহত হয়ে মাঠ ছাড়ছে — উইকেট যোগ হবে না। নতুন ব্যাটার বেছে নাও:</p>
-          ${pool.length ? `<select id="rhPickSel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white mb-2"><option value="">-- স্কোয়াড থেকে বেছে নাও --</option>${opts}</select>` : ''}
-          <input id="rhNextInp" type="text" placeholder="অথবা নতুন ব্যাটারের নাম লিখো..." value="${escapeHtml(pool[0] || '')}" class="w-full border border-amber-300 rounded-xl px-3 py-2.5 text-sm font-bold mb-3" />
+          ${pool.length ? `<select id="rhPickSel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white mb-2"><option value="">-- বাকি ব্যাটার (${pool.length} জন) --</option>${opts}<option value="__ADD_NEW__">+ Add New Player</option></select>` : ''}
+          <input id="rhNextInp" type="text" placeholder="নতুন ব্যাটারের নাম লিখো..." value="${escapeHtml(pool[0] || '')}" class="w-full border border-amber-300 rounded-xl px-3 py-2.5 text-sm font-bold mb-3" />
           <div class="flex gap-2">
             <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
             <button type="button" id="btnConfirmRh" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">Confirm Swap</button>
           </div>
         `);
         const sel = document.getElementById('rhPickSel');
-        if (sel) sel.addEventListener('change', () => { if (sel.value) document.getElementById('rhNextInp').value = sel.value; });
+        if (sel) sel.addEventListener('change', () => {
+          const inp = document.getElementById('rhNextInp');
+          if (!inp) return;
+          if (sel.value === '__ADD_NEW__') { inp.value = ''; inp.focus(); }
+          else if (sel.value) { inp.value = sel.value; }
+        });
         document.getElementById('btnConfirmRh').addEventListener('click', () => {
           const nextName = document.getElementById('rhNextInp').value.trim();
           if (!nextName || nextName === current) { closeModal(); return; }
@@ -4063,7 +4231,7 @@
                   ${fow.length ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-red-700 mb-1">📉 Fall of Wickets</div><div class="flex flex-wrap gap-1">${fow.map(f => `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-900 tabular-nums"><b>${f.score}-${f.wkt}</b> <span class="font-semibold text-red-700">(${escapeHtml(f.name)}, ${f.ov})</span></span>`).join('')}</div></div>` : ''}
                   ${recentComm ? `<div class="pt-2 border-t border-slate-100"><div class="text-[10px] font-extrabold uppercase text-slate-500 mb-1.5 flex items-center justify-between"><span>🎙 Auto Commentary (Last 6 Balls)</span><span class="text-emerald-600">LIVE</span></div><div class="space-y-1.5">${recentComm}</div></div>` : ''}
                 </div>`;
-            }).join('') + (formatUmpires(m) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-500 uppercase text-[10px]">Match Umpires</span><span class="font-extrabold text-slate-900 text-right">${escapeHtml(formatUmpires(m))}</span></div>` : '');
+            }).join('') + ((m.status === 'completed' && m.motmName && m.motmTeamId) ? renderMotmReasonCardHtml(m) : '') + (formatUmpires(m) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-500 uppercase text-[10px]">Match Umpires</span><span class="font-extrabold text-slate-900 text-right">${escapeHtml(formatUmpires(m))}</span></div>` : '');
           } else if (scTab === 'partnerships') {
             const selInn = m.innings[pInnIdx] || m.innings[0];
             const detParts = computeDetailedPartnerships(selInn);
@@ -5237,7 +5405,7 @@
         btnCloudUp.addEventListener('click', async () => {
           if (IS_VIEW_ONLY || isPinLocked()) return;
           const ok = await pushStateToFirebase(true);
-          showToast(ok ? 'Cloud-এ সেভ হয়েছে! ☁️✓' : 'আপলোড ব্যর্থ — ইন্টারনেট চেক করুন');
+          showToast(ok ? 'Cloud-এ সেভ হয়েছে! ☁️✓' : `আপলোড ব্যর্থ: ${lastCloudError || 'অজানা সমস্যা'}`);
         });
       }
 
@@ -5272,7 +5440,10 @@
       // Initial render + View-Only polling + WakeLock
       const startVoPolling = () => {
         if (voPollTimer) return;
-        voPollTimer = setInterval(pullStateFromFirebase, 5000);
+        voPollTimer = setInterval(() => {
+          if (voPullInFlight) return;
+          pullStateFromFirebase();
+        }, 2000);
       };
       const stopVoPolling = () => {
         if (voPollTimer) { clearInterval(voPollTimer); voPollTimer = null; }
