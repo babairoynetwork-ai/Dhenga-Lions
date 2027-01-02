@@ -369,7 +369,7 @@
       <span>Designed by <span class="text-amber-300 font-extrabold">Babai Roy</span></span>
     </a>
     <div id="dlVersionBadge" class="mt-2 text-[10.5px] font-bold text-slate-500 tracking-wide">
-      DHENGA LIONS Cricket Cup • <span class="text-slate-700 font-black">V 2.3</span> • Last Updated: 02 Jan 2027
+      DHENGA LIONS Cricket Cup • <span class="text-slate-700 font-black">V 2.4</span> • Last Updated: 02 Jan 2027
     </div>
   </footer>
 
@@ -413,7 +413,7 @@
 
       const STORAGE_KEY = 'cricket_cup_8over_5teams_v1';
       const DEFAULT_FIREBASE_URL = 'https://dhenga-lions-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
-      const APP_VERSION = 'V 2.3';
+      const APP_VERSION = 'V 2.4';
       const APP_LAST_UPDATED = '02 Jan 2027';
       // Optional: paste your Firebase Web API Key here once (or enter it in Settings -> Admin Login Setup)
       const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDmCvtMw7_Rs5X-RMTqQTTq4nlDbo3Toxo';
@@ -3465,6 +3465,7 @@
                 </div>
               </div>
             </div>
+            <button type="button" id="btnPickRegForTeam" class="w-full py-2 mb-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold">📱 Pick from Players Registry (Auto-Fetch)</button>
             <button type="button" id="btnSaveTeam" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Save Team & Squad</button>
           `);
 
@@ -3485,6 +3486,13 @@
             });
           }
 
+          const btnPickReg = document.getElementById('btnPickRegForTeam');
+          if (btnPickReg) {
+            btnPickReg.addEventListener('click', () => {
+              syncInputs();
+              openPickFromRegistryModal(t.id, () => openEditTeamModal(t.id));
+            });
+          }
           document.querySelectorAll('.color-swatch').forEach(sw => {
             sw.addEventListener('click', () => {
               chosenColor = sw.getAttribute('data-color');
@@ -6983,14 +6991,53 @@
 
 
       // ================================================================
-      // V 2.3 PLAYERS REGISTRY, SMART STYLES, PRIVACY SEARCH & HISTORY
+      // V 2.4 PLAYERS REGISTRY, EDIT/DELETE, CSV, PICKER & SMART BACK
       // ================================================================
       let plView = 'list'; // 'list' | 'profile' | 'add'
       let plSelectedPhone = '';
       let plSelectedName = '';
       let plPeriod = 'allTime'; // 'allTime' | 'year' | 'month' | 'tournament'
       let plTournFilter = '';
+      let plRoleFilter = 'All'; // 'All' | 'Batsman' | 'Bowler' | 'All-Rounder' | 'Wicket-Keeper'
       let plSearch = '';
+      let lastExitBackTs = 0;
+
+      // Smart Android Back Button handler (Modal -> Sub-view -> Home Matches -> Confirm Exit)
+      (function initSmartBackNav() {
+        try {
+          if (!history.state || !history.state.dlGuard) {
+            history.pushState({ dlGuard: true }, '', window.location.href);
+          }
+        } catch (e) {}
+        window.addEventListener('popstate', () => {
+          const modalRoot = document.getElementById('modalRoot');
+          if (modalRoot && !modalRoot.classList.contains('hidden')) {
+            closeModal();
+            try { history.pushState({ dlGuard: true }, '', window.location.href); } catch (e) {}
+            return;
+          }
+          if (state.activeTab === 'players' && plView !== 'list') {
+            plView = 'list';
+            render();
+            try { history.pushState({ dlGuard: true }, '', window.location.href); } catch (e) {}
+            return;
+          }
+          if (state.activeTab !== 'fixtures') {
+            state.activeTab = 'fixtures';
+            render();
+            try { history.pushState({ dlGuard: true }, '', window.location.href); } catch (e) {}
+            return;
+          }
+          // Already on Home (Matches) tab -> require second Back within 2.5s to exit
+          const now = Date.now();
+          if (now - lastExitBackTs < 2500) {
+            return; // allow exit
+          }
+          lastExitBackTs = now;
+          showToast('এক্সিট করতে আবার ব্যাক চাপুন');
+          try { history.pushState({ dlGuard: true }, '', window.location.href); } catch (e) {}
+        });
+      })();
 
       function ensurePlayersRegistry() {
         if (!Array.isArray(state.playersRegistry)) state.playersRegistry = [];
@@ -7032,7 +7079,8 @@
             role: r.role || 'All-Rounder',
             batStyle: r.batStyle || 'Right-Hand Bat',
             bowlStyle: r.bowlStyle || (r.role === 'Batsman' || r.role === 'Wicket-Keeper' ? "Doesn't Bowl" : 'Right-Arm Medium'),
-            teamId: r.defaultTeamId || ''
+            teamId: r.defaultTeamId || '',
+            inRegistry: true
           });
         });
         (state.teams || []).forEach(t => {
@@ -7041,7 +7089,7 @@
             if (!cleanName) return;
             const regHit = findRegistryByName(cleanName);
             if (regHit) {
-              const k = normalizePhone(regHit.phone);
+              const k = normalizePhone(regHit.phone) || ('name:' + (regHit.name || '').trim().toLowerCase());
               if (map.has(k) && !map.get(k).teamId) map.get(k).teamId = t.id;
               return;
             }
@@ -7054,7 +7102,8 @@
                 role: 'Player',
                 batStyle: 'Right-Hand Bat',
                 bowlStyle: "Doesn't Bowl",
-                teamId: t.id
+                teamId: t.id,
+                inRegistry: false
               });
             }
           });
@@ -7162,6 +7211,265 @@
         return { matches, runs, balls, f4, f6, hs: hsStr, avg, sr, wkts, bowlBalls, bowlRuns, eco, best: bestStr, mvp, motm, tournaments: Object.values(tournMap) };
       }
 
+      function exportPlayersCsv() {
+        const dir = getAllPlayerDirectory();
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const rows = [['Name', 'Mobile', 'Role', 'Batting Style', 'Bowling Style', 'Team', 'Matches', 'Runs', 'SR', 'Wickets', 'ECO', 'MVP', 'MOTM']];
+        dir.forEach(p => {
+          const st = computePlayerCareerStats(p.name, 'allTime', '');
+          const t = p.teamId ? (getTeam(p.teamId)?.name || '') : '';
+          rows.push([p.name, p.phone || '', p.role, p.batStyle, p.bowlStyle, t, st.matches, st.runs, st.sr, st.wkts, st.eco, st.mvp, st.motm]);
+        });
+        const csv = rows.map(r => r.map(esc).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dhenga-lions-players.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Players CSV ডাউনলোড হয়েছে! 📥');
+      }
+
+      function openEditPlayerModal(origPhone, origName) {
+        if (IS_VIEW_ONLY) return;
+        const dir = getAllPlayerDirectory();
+        const cur = dir.find(x => (origPhone && x.phone === origPhone) || (origName && x.name === origName));
+        if (!cur) return;
+        const teamOpts = (state.teams || []).map(t => `<option value="${t.id}" ${cur.teamId===t.id?'selected':''}>${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-slate-900">✏️ Edit Player</h3>
+            <button type="button" onclick="window._closeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <div class="space-y-2.5 mb-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mobile Number (10 Digit)</label>
+              <input id="epPhone" type="tel" inputmode="numeric" maxlength="10" value="${escapeHtml(cur.phone)}" placeholder="e.g. 9876543210" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-black tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Player Name</label>
+              <input id="epName" type="text" value="${escapeHtml(cur.name)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Role</label>
+                <select id="epRole" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white">
+                  ${['All-Rounder','Batsman','Bowler','Wicket-Keeper'].map(r => `<option value="${r}" ${cur.role===r?'selected':''}>${r}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Default Team</label>
+                <select id="epTeam" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white">
+                  <option value="">No Team</option>
+                  ${teamOpts}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Batting Style</label>
+                <select id="epBatStyle" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white">
+                  <option value="Right-Hand Bat" ${cur.batStyle==='Right-Hand Bat'?'selected':''}>Right-Hand Bat</option>
+                  <option value="Left-Hand Bat" ${cur.batStyle==='Left-Hand Bat'?'selected':''}>Left-Hand Bat</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bowling Style</label>
+                <select id="epBowlStyle" class="w-full border border-slate-300 rounded-xl px-2 py-2 text-xs font-bold bg-white">
+                  ${["Doesn't Bowl",'Right-Arm Fast','Right-Arm Medium','Right-Arm Spin','Left-Arm Fast','Left-Arm Medium','Left-Arm Spin'].map(bw => `<option value="${bw}" ${cur.bowlStyle===bw?'selected':''}>${bw}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div id="epErr" class="hidden rounded-xl p-2 bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold"></div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="window._closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+            <button type="button" id="btnEpSave" class="flex-1 py-2.5 rounded-xl pitch-gradient text-white text-xs font-black">Save Changes</button>
+          </div>
+        `);
+        const phEl = document.getElementById('epPhone');
+        const rlEl = document.getElementById('epRole');
+        const bwEl = document.getElementById('epBowlStyle');
+        const errEl = document.getElementById('epErr');
+        phEl.addEventListener('input', () => { phEl.value = normalizePhone(phEl.value); });
+        rlEl.addEventListener('change', () => {
+          if (rlEl.value === 'Batsman' || rlEl.value === 'Wicket-Keeper') bwEl.value = "Doesn't Bowl";
+        });
+        document.getElementById('btnEpSave').addEventListener('click', () => {
+          const newPhone = normalizePhone(phEl.value);
+          const newName = (document.getElementById('epName').value || '').trim();
+          const newRole = rlEl.value;
+          const newTeam = document.getElementById('epTeam').value;
+          const newBat = document.getElementById('epBatStyle').value;
+          const newBowl = bwEl.value;
+          if (!newName) { errEl.textContent = '⚠️ প্লেয়ারের নাম দিন।'; errEl.classList.remove('hidden'); return; }
+          if (newPhone && newPhone.length !== 10) { errEl.textContent = '⚠️ সঠিক ১০ সংখ্যার মোবাইল নাম্বার দিন।'; errEl.classList.remove('hidden'); return; }
+          const reg = ensurePlayersRegistry();
+          if (newPhone) {
+            const dup = reg.find(r => normalizePhone(r.phone) === newPhone && normalizePhone(r.phone) !== normalizePhone(cur.phone));
+            if (dup) {
+              errEl.textContent = `⚠️ এই নাম্বারটি আগেই সেভ করা আছে (${dup.name})!`;
+              errEl.classList.remove('hidden');
+              return;
+            }
+          }
+          // Update or create in registry
+          let rec = cur.phone ? reg.find(r => normalizePhone(r.phone) === normalizePhone(cur.phone)) : reg.find(r => (r.name || '').trim().toLowerCase() === cur.name.toLowerCase());
+          if (rec) {
+            rec.phone = newPhone;
+            rec.name = newName;
+            rec.role = newRole;
+            rec.batStyle = newBat;
+            rec.bowlStyle = newBowl;
+            rec.defaultTeamId = newTeam;
+          } else {
+            reg.push({ phone: newPhone, name: newName, role: newRole, batStyle: newBat, bowlStyle: newBowl, defaultTeamId: newTeam, createdAt: Date.now() });
+          }
+          // Rename in teams & matches if name changed
+          if (newName !== cur.name) {
+            (state.teams || []).forEach(t => {
+              if (Array.isArray(t.players) && t.players.includes(cur.name)) {
+                renamePlayerEverywhere(t.id, cur.name, newName, null);
+              }
+            });
+          }
+          if (newTeam) addPlayerToTeam(newTeam, newName);
+          plSelectedPhone = newPhone;
+          plSelectedName = newName;
+          saveState();
+          closeModal();
+          render();
+          showToast(`✅ ${newName} আপডেট হয়েছে!`);
+        });
+      }
+
+      function openDeletePlayerModal(origPhone, origName) {
+        if (IS_VIEW_ONLY) return;
+        openModal(`
+          <div class="space-y-3 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto text-xl">🗑️</div>
+            <h3 class="text-base font-black text-slate-900">Delete Player?</h3>
+            <p class="text-xs text-slate-600"><b>${escapeHtml(origName)}</b>-কে Players Registry থেকে মুছে ফেলতে চান?</p>
+            <label class="flex items-center justify-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer">
+              <input id="chkDelFromTeams" type="checkbox" checked class="accent-red-600 w-4 h-4" />
+              <span>টিমের লিস্ট থেকেও মুছে দিন</span>
+            </label>
+            <div class="flex gap-2">
+              <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+              <button type="button" id="btnConfirmDelPlayer" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black">Delete</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('btnConfirmDelPlayer').addEventListener('click', () => {
+          const rmTeams = document.getElementById('chkDelFromTeams').checked;
+          const reg = ensurePlayersRegistry();
+          state.playersRegistry = reg.filter(r => {
+            if (origPhone && normalizePhone(r.phone) === normalizePhone(origPhone)) return false;
+            if (!origPhone && (r.name || '').trim().toLowerCase() === (origName || '').trim().toLowerCase()) return false;
+            return true;
+          });
+          if (rmTeams) {
+            (state.teams || []).forEach(t => {
+              if (Array.isArray(t.players)) {
+                t.players = t.players.filter(n => n.trim().toLowerCase() !== (origName || '').trim().toLowerCase());
+                if (t.captain && t.captain.trim().toLowerCase() === (origName || '').trim().toLowerCase()) t.captain = '';
+                if (t.viceCaptain && t.viceCaptain.trim().toLowerCase() === (origName || '').trim().toLowerCase()) t.viceCaptain = '';
+              }
+            });
+          }
+          if (plView === 'profile' && plSelectedName === origName) plView = 'list';
+          saveState();
+          closeModal();
+          render();
+          showToast(`🗑️ ${origName} ডিলিট হয়েছে`);
+        });
+      }
+
+      function openDeleteAllPlayersModal() {
+        if (IS_VIEW_ONLY) return;
+        const count = getAllPlayerDirectory().length;
+        openModal(`
+          <div class="space-y-3 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto text-xl">⚠️</div>
+            <h3 class="text-base font-black text-slate-900">Delete All Players?</h3>
+            <p class="text-xs text-slate-600">মোট <b>${count} জন প্লেয়ার</b> (৩০টি ডেমো প্লেয়ারসহ) সব টিম ও Players Registry থেকে একসাথে মুছে যাবে। আপনি কি নিশ্চিত?</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="window._closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+              <button type="button" id="btnConfirmDelAllPlayers" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black">Yes, Delete All</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('btnConfirmDelAllPlayers').addEventListener('click', () => {
+          state.playersRegistry = [];
+          (state.teams || []).forEach(t => {
+            t.players = [];
+            t.captain = '';
+            t.viceCaptain = '';
+          });
+          plView = 'list';
+          plSelectedPhone = '';
+          plSelectedName = '';
+          saveState();
+          closeModal();
+          render();
+          showToast('সব প্লেয়ার ডিলিট করা হয়েছে!');
+        });
+      }
+
+      function openPickFromRegistryModal(teamId, onBack) {
+        const reg = ensurePlayersRegistry();
+        const t = getTeam(teamId);
+        if (!t) return;
+        openModal(`
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-black text-slate-900">📱 Pick Player for ${escapeHtml(t.short)}</h3>
+            <button type="button" id="btnClosePickReg" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+          </div>
+          <input id="pickRegSearch" type="text" placeholder="নাম বা ১০ সংখ্যার মোবাইল নাম্বার..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold mb-2.5" />
+          <div id="pickRegList" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+        `);
+        const listEl = document.getElementById('pickRegList');
+        const srchEl = document.getElementById('pickRegSearch');
+        const drawList = () => {
+          const q = (srchEl.value || '').trim().toLowerCase();
+          const items = reg.filter(r => !q || (r.name || '').toLowerCase().includes(q) || normalizePhone(r.phone).includes(q));
+          if (!items.length) {
+            listEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-5">Registry-তে কোনো প্লেয়ার পাওয়া যায়নি। আগে Players ট্যাব থেকে অ্যাড করুন।</div>`;
+            return;
+          }
+          listEl.innerHTML = items.map(r => {
+            const added = Array.isArray(t.players) && t.players.includes(r.name);
+            return `
+              <button type="button" data-pick-name="${escapeHtml(r.name)}" class="w-full flex items-center justify-between p-2 rounded-xl border ${added ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-200 hover:bg-slate-50'} text-left">
+                <div class="min-w-0">
+                  <div class="text-xs font-black truncate">${escapeHtml(r.name)}</div>
+                  <div class="text-[10px] text-slate-500 font-semibold">${normalizePhone(r.phone) ? '📱 ' + formatPhoneForDisplay(r.phone) + ' • ' : ''}${escapeHtml(r.role || '')}</div>
+                </div>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${added ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${added ? 'Added ✓' : '+ Add'}</span>
+              </button>
+            `;
+          }).join('');
+          listEl.querySelectorAll('[data-pick-name]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nm = btn.getAttribute('data-pick-name');
+              addPlayerToTeam(teamId, nm);
+              saveState();
+              drawList();
+              showToast(`✅ ${nm} ${t.short}-এ যুক্ত হয়েছে!`);
+            });
+          });
+        };
+        drawList();
+        srchEl.addEventListener('input', drawList);
+        document.getElementById('btnClosePickReg').addEventListener('click', () => {
+          if (typeof onBack === 'function') onBack();
+          else closeModal();
+        });
+      }
+
       function renderPlayersTab() {
         const dir = getAllPlayerDirectory();
         const totalMatches = getAllMatchesAcrossHistory().length;
@@ -7190,7 +7498,10 @@
             <div class="pitch-gradient rounded-2xl p-4 text-white score-card-glow">
               <div class="flex items-center justify-between mb-2">
                 <button type="button" id="btnPlBackList" class="text-[10.5px] font-bold bg-white/15 px-2.5 py-1 rounded-full hover:bg-white/25">&larr; সব প্লেয়ার</button>
-                <span class="text-[10px] font-black bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full">${phDisplay ? (IS_VIEW_ONLY ? '🔒 ' : '📱 ') + phDisplay : 'No Mobile'}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-black bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full">${phDisplay ? (IS_VIEW_ONLY ? '🔒 ' : '📱 ') + phDisplay : 'No Mobile'}</span>
+                  ${!IS_VIEW_ONLY ? `<button type="button" id="btnPlProfEdit" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold hover:bg-white/30">✏️</button>` : ''}
+                </div>
               </div>
               <div class="flex items-center gap-3">
                 <div class="w-12 h-12 rounded-2xl text-white font-black text-base flex items-center justify-center border-2 border-white/40 shadow" style="background:${team ? team.color : '#be123c'}">${escapeHtml(initials)}</div>
@@ -7279,7 +7590,7 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">4. Assign Team</label>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">4. Assign Team (Optional)</label>
                     <select id="plInpTeam" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
                       <option value="">Registry Only</option>
                       ${teamOpts}
@@ -7313,18 +7624,18 @@
           `;
         }
 
-        // Default: Players Directory List (Search by Name OR Exact 10-digit Mobile in View-Only!)
+        // Default: Players Directory List
         const rawQ = plSearch.trim();
         const qLower = rawQ.toLowerCase();
         const qDigits = rawQ.replace(/\D/g, '');
         const isExactPhoneQuery = qDigits.length === 10 && rawQ.replace(/[\s-]/g, '') === qDigits;
 
         const filtered = dir.filter(p => {
+          if (plRoleFilter !== 'All' && p.role !== plRoleFilter) return false;
           if (!rawQ) return true;
           if (isExactPhoneQuery) return normalizePhone(p.phone) === qDigits;
           const teamName = p.teamId ? (getTeam(p.teamId)?.name || '').toLowerCase() : '';
           if (p.name.toLowerCase().includes(qLower) || teamName.includes(qLower)) return true;
-          // In Admin mode allow partial mobile search; in View-Only require exact 10-digit match for privacy
           if (!IS_VIEW_ONLY && qDigits && (p.phone || '').includes(qDigits)) return true;
           return false;
         });
@@ -7351,7 +7662,19 @@
             <input id="plSearchInp" type="text" value="${escapeHtml(plSearch)}" placeholder="${IS_VIEW_ONLY ? 'নাম অথবা পুরো ১০ সংখ্যার মোবাইল নাম্বার...' : 'নাম, মোবাইল নাম্বার বা টিম...'}" class="w-full text-xs font-semibold text-slate-800 outline-none bg-transparent" />
             ${!IS_VIEW_ONLY ? `<button type="button" id="btnPlQuickAdd" class="shrink-0 px-2.5 py-1.5 rounded-lg pitch-gradient text-white text-[10.5px] font-extrabold">+ Add</button>` : ''}
           </div>
-          ${IS_VIEW_ONLY ? `<div class="text-[10px] text-slate-500 font-semibold px-1">🔒 প্রাইভেসি সুরক্ষার জন্য ভিউয়ারে ফোন নাম্বার মাস্কড থাকে। নিজের পুরো ১০ সংখ্যার নাম্বার লিখে সার্চ করলে প্রোফাইল খুলে যাবে।</div>` : ''}
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${[['All','All'],['Batsman','Batsman'],['Bowler','Bowler'],['All-Rounder','All-Rounder'],['Wicket-Keeper','WK']].map(([val, lbl]) => `
+              <button type="button" data-pl-role="${val}" class="shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${plRoleFilter===val ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${!IS_VIEW_ONLY ? `
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="btnPlExportCsv" class="flex-1 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold">⬇ Export CSV</button>
+              <button type="button" id="btnPlDeleteAll" class="flex-1 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-extrabold">🗑️ Delete All Players</button>
+            </div>
+          ` : `<div class="text-[10px] text-slate-500 font-semibold px-1">🔒 প্রাইভেসি সুরক্ষার জন্য ভিউয়ারে ফোন নাম্বার মাস্কড থাকে। নিজের পুরো ১০ সংখ্যার নাম্বার লিখে সার্চ করলে প্রোফাইল খুলে যাবে।</div>`}
 
           <div class="space-y-2">
             ${filtered.map(p => {
@@ -7360,16 +7683,21 @@
               const ini = (p.name || 'P').split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
               const ph = formatPhoneForDisplay(p.phone);
               return `
-                <button type="button" data-pl-open-phone="${escapeHtml(p.phone)}" data-pl-open-name="${escapeHtml(p.name)}" class="w-full text-left bg-white rounded-2xl p-3 border border-slate-200 shadow-sm hover:border-slate-400 active:scale-[0.99] transition">
+                <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" data-pl-open-phone="${escapeHtml(p.phone)}" data-pl-open-name="${escapeHtml(p.name)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                       <div class="w-10 h-10 rounded-full text-white font-black text-sm flex items-center justify-center shrink-0" style="background:${t ? t.color : '#be123c'}">${escapeHtml(ini)}</div>
                       <div class="min-w-0">
                         <div class="text-sm font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
                         <div class="text-[10.5px] text-slate-500 font-semibold truncate">${ph ? (IS_VIEW_ONLY ? '🔒 ' : '📱 ') + ph + ' • ' : ''}${escapeHtml(p.role)}${t ? ' • ' + escapeHtml(t.short) : ''}</div>
                       </div>
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${!IS_VIEW_ONLY ? `
+                        <button type="button" data-pl-edit-phone="${escapeHtml(p.phone)}" data-pl-edit-name="${escapeHtml(p.name)}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs flex items-center justify-center" title="Edit Player">✏️</button>
+                        <button type="button" data-pl-del-phone="${escapeHtml(p.phone)}" data-pl-del-name="${escapeHtml(p.name)}" class="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs flex items-center justify-center" title="Delete Player">🗑️</button>
+                      ` : `<button type="button" data-pl-open-phone="${escapeHtml(p.phone)}" data-pl-open-name="${escapeHtml(p.name)}" class="text-[10px] font-black text-slate-700 bg-slate-100 px-2 py-1 rounded-full shrink-0">হিস্ট্রি &rarr;</button>`}
                     </div>
-                    <span class="text-[10px] font-black text-slate-700 bg-slate-100 px-2 py-1 rounded-full shrink-0">হিস্ট্রি &rarr;</span>
                   </div>
                   <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-center tabular-nums">
                     <div><div class="text-xs font-black text-slate-900">${st.matches}</div><div class="text-[9px] text-slate-400 font-bold">MATCH</div></div>
@@ -7377,7 +7705,7 @@
                     <div><div class="text-xs font-black text-violet-700">${st.wkts}</div><div class="text-[9px] text-slate-400 font-bold">WKTS</div></div>
                     <div><div class="text-xs font-black text-amber-600">${st.mvp}</div><div class="text-[9px] text-slate-400 font-bold">MVP</div></div>
                   </div>
-                </button>
+                </div>
               `;
             }).join('') || `<div class="text-center text-xs text-slate-400 py-8">কোনো প্লেয়ার পাওয়া যায়নি</div>`}
           </div>
@@ -7387,6 +7715,9 @@
       function bindPlayersTabEvents() {
         document.querySelectorAll('[data-pl-view]').forEach(btn => {
           btn.addEventListener('click', () => { plView = btn.getAttribute('data-pl-view'); render(); });
+        });
+        document.querySelectorAll('[data-pl-role]').forEach(btn => {
+          btn.addEventListener('click', () => { plRoleFilter = btn.getAttribute('data-pl-role'); render(); });
         });
         const sInp = document.getElementById('plSearchInp');
         if (sInp) {
@@ -7399,6 +7730,10 @@
         }
         const qAdd = document.getElementById('btnPlQuickAdd');
         if (qAdd) qAdd.addEventListener('click', () => { plView = 'add'; render(); });
+        const expBtn = document.getElementById('btnPlExportCsv');
+        if (expBtn) expBtn.addEventListener('click', exportPlayersCsv);
+        const delAllBtn = document.getElementById('btnPlDeleteAll');
+        if (delAllBtn) delAllBtn.addEventListener('click', openDeleteAllPlayersModal);
 
         document.querySelectorAll('[data-pl-open-name]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -7410,16 +7745,31 @@
             render();
           });
         });
+        document.querySelectorAll('[data-pl-edit-name]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEditPlayerModal(btn.getAttribute('data-pl-edit-phone') || '', btn.getAttribute('data-pl-edit-name') || '');
+          });
+        });
+        document.querySelectorAll('[data-pl-del-name]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openDeletePlayerModal(btn.getAttribute('data-pl-del-phone') || '', btn.getAttribute('data-pl-del-name') || '');
+          });
+        });
 
         const backBtn = document.getElementById('btnPlBackList');
         if (backBtn) backBtn.addEventListener('click', () => { plView = 'list'; render(); });
+        const profEdit = document.getElementById('btnPlProfEdit');
+        if (profEdit) profEdit.addEventListener('click', () => openEditPlayerModal(plSelectedPhone, plSelectedName));
+
         document.querySelectorAll('[data-pl-period]').forEach(btn => {
           btn.addEventListener('click', () => { plPeriod = btn.getAttribute('data-pl-period'); render(); });
         });
         const tSel = document.getElementById('plTournSel');
         if (tSel) tSel.addEventListener('change', (e) => { plTournFilter = e.target.value; render(); });
 
-        // Add / Mobile Auto-Fetch + Smart Batting/Bowling Style defaults
+        // Add / Mobile Auto-Fetch + Duplicate Alert + Smart Batting/Bowling Styles
         const inpPhone = document.getElementById('plInpPhone');
         const inpName = document.getElementById('plInpName');
         const inpRole = document.getElementById('plInpRole');
@@ -7432,11 +7782,8 @@
         if (inpRole && inpBowl) {
           inpRole.addEventListener('change', () => {
             const rv = inpRole.value;
-            if (rv === 'Batsman' || rv === 'Wicket-Keeper') {
-              inpBowl.value = "Doesn't Bowl";
-            } else if (inpBowl.value === "Doesn't Bowl") {
-              inpBowl.value = 'Right-Arm Medium';
-            }
+            if (rv === 'Batsman' || rv === 'Wicket-Keeper') inpBowl.value = "Doesn't Bowl";
+            else if (inpBowl.value === "Doesn't Bowl") inpBowl.value = 'Right-Arm Medium';
           });
         }
         if (inpPhone && fetchBox && inpName && inpRole) {
@@ -7451,10 +7798,10 @@
               if (inpBowl) inpBowl.value = found.bowlStyle || (found.role === 'Batsman' || found.role === 'Wicket-Keeper' ? "Doesn't Bowl" : 'Right-Arm Medium');
               if (found.defaultTeamId && inpTeam) inpTeam.value = found.defaultTeamId;
               const st = computePlayerCareerStats(found.name, 'allTime', '');
-              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
-              fetchBox.innerHTML = `✅ পাওয়া গেছে! <b>${escapeHtml(found.name)}</b> • ${st.matches} ম্যাচ, ${st.runs} রান, ${st.wkts} উইকেট (অটো-ফিল হয়েছে)`;
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300';
+              fetchBox.innerHTML = `⚠️ এই নাম্বারটি আগেই সেভ করা আছে: <b>${escapeHtml(found.name)}</b> (${st.matches} ম্যাচ, ${st.runs} রান) — তথ্য অটো-ফিল হয়েছে, সেভ করলে আপডেট হবে।`;
             } else if (clean.length === 10) {
-              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300';
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-300';
               fetchBox.textContent = '🆕 নতুন প্লেয়ার! নাম, রোল ও স্টাইল দিয়ে সেভ করুন—পরের বার শুধু নাম্বার দিলেই চলে আসবে।';
             } else {
               fetchBox.className = 'hidden';
@@ -7481,6 +7828,7 @@
             }
             const reg = ensurePlayersRegistry();
             const existing = reg.find(r => normalizePhone(r.phone) === phone);
+            const isUpdate = !!existing;
             if (existing) {
               existing.name = name;
               existing.role = role;
@@ -7496,7 +7844,7 @@
             plSelectedName = name;
             plView = 'list';
             render();
-            showToast(`✅ ${name} সেভ হয়েছে!`);
+            showToast(isUpdate ? `✅ ${name} আপডেট হয়েছে!` : `✅ ${name} সেভ হয়েছে!`);
           });
         }
       }
