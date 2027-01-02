@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DHENGA LIONS Cricket Cup",
+  "name": "DHENGA LIONS Challenging Cup",
   "short_name": "Dhenga Lions",
-  "description": "DHENGA LIONS Cricket Tournament Manager, Live Scorer, Points Table, MVP & Spectator Live View.",
+  "description": "DHENGA LIONS Challenging Cup — Live Scorer, Stats, Players, Committee & Spectator Live View.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
