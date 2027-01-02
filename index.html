@@ -368,6 +368,9 @@
       </svg>
       <span>Designed by <span class="text-amber-300 font-extrabold">Babai Roy</span></span>
     </a>
+    <div id="dlVersionBadge" class="mt-2 text-[10.5px] font-bold text-slate-500 tracking-wide">
+      DHENGA LIONS Cricket Cup • <span class="text-slate-700 font-black">V 2.2</span> • Last Updated: 02 Jan 2027
+    </div>
   </footer>
 
   <!-- Bottom Navigation (Mobile-First) -->
@@ -406,6 +409,135 @@
 
       const STORAGE_KEY = 'cricket_cup_8over_5teams_v1';
       const DEFAULT_FIREBASE_URL = 'https://dhenga-lions-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
+      const APP_VERSION = 'V 2.2';
+      const APP_LAST_UPDATED = '02 Jan 2027';
+      // Optional: paste your Firebase Web API Key here once (or enter it in Settings -> Admin Login Setup)
+      const DEFAULT_FIREBASE_API_KEY = '';
+      const FB_API_KEY_STORAGE = 'dl_fb_api_key';
+      const FB_AUTH_STORAGE = 'dl_fb_auth_session';
+
+      function getFirebaseApiKey() {
+        try {
+          const saved = (localStorage.getItem(FB_API_KEY_STORAGE) || '').trim();
+          if (saved) return saved;
+        } catch (e) {}
+        return (DEFAULT_FIREBASE_API_KEY || '').trim();
+      }
+      function setFirebaseApiKey(key) {
+        const clean = (key || '').trim();
+        try {
+          if (clean) localStorage.setItem(FB_API_KEY_STORAGE, clean);
+          else localStorage.removeItem(FB_API_KEY_STORAGE);
+        } catch (e) {}
+        return clean;
+      }
+      function loadAuthSession() {
+        try {
+          const raw = localStorage.getItem(FB_AUTH_STORAGE);
+          if (!raw) return null;
+          const s = JSON.parse(raw);
+          if (s && s.idToken && s.refreshToken && s.email) return s;
+        } catch (e) {}
+        return null;
+      }
+      function saveAuthSession(sess) {
+        try {
+          if (sess) localStorage.setItem(FB_AUTH_STORAGE, JSON.stringify(sess));
+          else localStorage.removeItem(FB_AUTH_STORAGE);
+        } catch (e) {}
+      }
+      async function getValidFirebaseIdToken() {
+        const apiKey = getFirebaseApiKey();
+        if (!apiKey) return '';
+        const sess = loadAuthSession();
+        if (!sess) return '';
+        if (sess.expiresAt && Date.now() < (sess.expiresAt - 60000)) {
+          return sess.idToken;
+        }
+        try {
+          const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(sess.refreshToken)}`
+          });
+          if (!res.ok) {
+            if (res.status === 400 || res.status === 401) saveAuthSession(null);
+            return '';
+          }
+          const data = await res.json();
+          const updated = {
+            email: sess.email,
+            localId: data.user_id || sess.localId || '',
+            idToken: data.id_token,
+            refreshToken: data.refresh_token || sess.refreshToken,
+            expiresAt: Date.now() + ((parseInt(data.expires_in, 10) || 3600) * 1000)
+          };
+          saveAuthSession(updated);
+          return updated.idToken;
+        } catch (e) {
+          return sess.idToken || '';
+        }
+      }
+      async function firebaseEmailSignIn(email, password) {
+        const apiKey = getFirebaseApiKey();
+        if (!apiKey) throw new Error('API_KEY_MISSING');
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password, returnSecureToken: true })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const code = (data && data.error && data.error.message) || 'LOGIN_FAILED';
+          throw new Error(code);
+        }
+        const sess = {
+          email: data.email || email.trim(),
+          localId: data.localId || '',
+          idToken: data.idToken,
+          refreshToken: data.refreshToken,
+          expiresAt: Date.now() + ((parseInt(data.expiresIn, 10) || 3600) * 1000)
+        };
+        saveAuthSession(sess);
+        return sess;
+      }
+      async function firebaseSendPasswordReset(email) {
+        const apiKey = getFirebaseApiKey();
+        if (!apiKey) throw new Error('API_KEY_MISSING');
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: email.trim() })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const code = (data && data.error && data.error.message) || 'RESET_FAILED';
+          throw new Error(code);
+        }
+        return true;
+      }
+      function firebaseLogout() {
+        saveAuthSession(null);
+        try { sessionStorage.removeItem('dl_pin_unlocked'); } catch (e) {}
+        adminUnlocked = !IS_VIEW_ONLY && !getFirebaseApiKey();
+        render();
+        showToast('Logged out! 👋');
+      }
+      function isAdminAuthLocked() {
+        if (IS_VIEW_ONLY) return false;
+        if (!getFirebaseApiKey()) return false;
+        return !loadAuthSession();
+      }
+      function mapFbAuthError(code) {
+        if (code.includes('INVALID_LOGIN_CREDENTIALS') || code.includes('INVALID_PASSWORD') || code.includes('EMAIL_NOT_FOUND')) {
+          return 'ভুল ইমেইল বা পাসওয়ার্ড!';
+        }
+        if (code.includes('INVALID_EMAIL')) return 'সঠিক ইমেইল এড্রেস দিন।';
+        if (code.includes('API_KEY_INVALID') || code.includes('API_KEY_MISSING')) return 'Firebase Web API Key সঠিক নয় বা খালি।';
+        if (code.includes('TOO_MANY_ATTEMPTS')) return 'অনেকবার ভুল চেষ্টা হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+        if (code.includes('OPERATION_NOT_ALLOWED')) return 'Firebase Console-এ Email/Password Sign-in অন করা নেই।';
+        return 'লগইন ব্যর্থ হয়েছে (' + code + ')';
+      }
 
       // --- Default Initial State ---
       function createDefaultTeams() {
@@ -970,7 +1102,8 @@
       let lastCloudError = '';
       function pushStateToFirebase(immediate, forceOverwrite) {
         if (IS_VIEW_ONLY) { lastCloudError = 'View-Only মোড — আপলোড বন্ধ'; return Promise.resolve(false); }
-        if (!adminUnlocked) { lastCloudError = 'Admin PIN লক — আনলক করুন'; return Promise.resolve(false); }
+        if (isAdminAuthLocked()) { lastCloudError = 'Admin Login প্রয়োজন'; return Promise.resolve(false); }
+        if (!adminUnlocked && isPinLocked()) { lastCloudError = 'Admin PIN লক — আনলক করুন'; return Promise.resolve(false); }
         const ep = getFirebaseEndpoint();
         if (!ep) { lastCloudError = 'Firebase URL ভুল বা খালি'; return Promise.resolve(false); }
         clearTimeout(syncTimer);
@@ -1001,7 +1134,9 @@
           state._updatedAt = Date.now();
           state._clientId = dlClientId;
           try {
-            const res = await fetch(ep, {
+            const idToken = await getValidFirebaseIdToken();
+            const authedEp = idToken ? `${ep}${ep.includes('?') ? '&' : '?'}auth=${encodeURIComponent(idToken)}` : ep;
+            const res = await fetch(authedEp, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(buildCloudPayload())
@@ -3132,6 +3267,22 @@
               </div>
               ${(state.settings.adminPin && state.settings.adminPin.trim()) ? `<button type="button" id="btnLockAdminNow" class="w-full py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold">🔒 Lock Admin Mode (PIN)</button>` : ''}
             </div>
+            <div class="border-t border-slate-200 pt-2.5 space-y-2">
+              <div class="text-[11px] font-black text-slate-700 uppercase">🔐 Firebase Admin Login (Email/Password)</div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                ${loadAuthSession()
+                  ? `<div class="flex items-center justify-between gap-2">
+                       <span class="text-[11px] font-bold text-emerald-800 truncate">✅ ${escapeHtml(loadAuthSession().email)}</span>
+                       <button type="button" id="btnFbLogout" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-[10.5px] font-extrabold">Logout</button>
+                     </div>`
+                  : `<p class="text-[10.5px] text-slate-600 leading-snug">আসল সিকিউরিটির জন্য Firebase Console → <b>Authentication → Email/Password</b> অন করে আপনার <b>Web API Key</b> নিচে সেভ করুন।</p>`}
+                <div class="flex gap-1.5">
+                  <input id="setFbApiKey" type="text" placeholder="Firebase Web API Key (AIzaSy...)" value="${escapeHtml(getFirebaseApiKey())}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[10.5px] font-mono bg-white" />
+                  <button type="button" id="btnSaveFbApiKey" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10.5px] font-bold shrink-0">Save Key</button>
+                </div>
+                <div class="text-[9.5px] text-slate-500 font-mono bg-white border border-slate-200 rounded-lg p-1.5 select-all">{ "rules": { ".read": true, ".write": "auth != null" } }</div>
+              </div>
+            </div>
             <div class="border-t border-slate-200 pt-2.5 grid grid-cols-2 gap-2">
               <button type="button" id="btnExportJson" class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold">⬇ Export Backup</button>
               <label class="py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-extrabold text-center cursor-pointer">
@@ -3143,11 +3294,33 @@
           <div class="flex gap-2 mb-3">
             <button type="button" id="btnSaveSettings" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Save Changes</button>
           </div>
-          <div class="border-t border-slate-200 pt-3">
+          <div class="border-t border-slate-200 pt-3 space-y-2">
             <button type="button" id="btnAskReset" class="w-full py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Reset Entire Tournament Data</button>
+            <div class="text-center text-[10px] font-bold text-slate-400">App Version: <span class="text-slate-700 font-black">${APP_VERSION}</span> • Last Updated: ${APP_LAST_UPDATED}</div>
           </div>
         `);
 
+        const btnSaveKey = document.getElementById('btnSaveFbApiKey');
+        if (btnSaveKey) {
+          btnSaveKey.addEventListener('click', () => {
+            const val = (document.getElementById('setFbApiKey').value || '').trim();
+            setFirebaseApiKey(val);
+            closeModal();
+            if (val && !loadAuthSession()) {
+              showToast('API Key সেভ হয়েছে — এখন Email/Password দিয়ে লগইন করুন!');
+            } else {
+              showToast(val ? 'Firebase API Key আপডেট হয়েছে!' : 'API Key সরানো হয়েছে।');
+            }
+            render();
+          });
+        }
+        const btnLogout = document.getElementById('btnFbLogout');
+        if (btnLogout) {
+          btnLogout.addEventListener('click', () => {
+            closeModal();
+            firebaseLogout();
+          });
+        }
         document.getElementById('btnSaveSettings').addEventListener('click', () => {
           state.title = document.getElementById('setTitle').value.trim() || 'Local Cricket Cup';
           state.settings.oversPerInnings = Math.max(1, Math.min(50, parseInt(document.getElementById('setOvers').value, 10) || 8));
@@ -4002,7 +4175,7 @@
         const setBtn = document.getElementById('btnOpenSettings');
         if (setBtn) setBtn.classList.toggle('hidden', IS_VIEW_ONLY);
         const cloudBtn = document.getElementById('btnCloudUpload');
-        if (cloudBtn) cloudBtn.classList.toggle('hidden', IS_VIEW_ONLY || isPinLocked());
+        if (cloudBtn) cloudBtn.classList.toggle('hidden', IS_VIEW_ONLY || isPinLocked() || isAdminAuthLocked());
         applyActiveTheme(getMatchById(state.activeMatchId));
         const navGrid = document.getElementById('bottomNavGrid');
         if (navGrid) {
@@ -4043,6 +4216,91 @@
 
         renderVoMatchStrip();
         const main = document.getElementById('appMain');
+        if (isAdminAuthLocked()) {
+          main.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm max-w-sm mx-auto mt-6 space-y-3">
+              <div class="text-center">
+                <div class="w-12 h-12 rounded-2xl pitch-gradient text-white flex items-center justify-center mx-auto text-xl shadow">🔐</div>
+                <h2 class="text-base font-black text-slate-900 mt-2">Admin Login</h2>
+                <p class="text-[11px] text-slate-500">স্কোর আপডেট ও ক্লাউড সেভ করার জন্য আপনার Firebase ইমেইল ও পাসওয়ার্ড দিন।</p>
+              </div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Admin Email</label>
+                  <input id="fbLoginEmail" type="email" autocomplete="username" placeholder="admin@example.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Password</label>
+                  <input id="fbLoginPass" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                </div>
+                <div id="fbLoginErr" class="hidden rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-[11px] font-bold text-red-700"></div>
+                <button type="button" id="btnFbLogin" class="w-full py-2.5 rounded-xl pitch-gradient text-white text-sm font-black shadow active:scale-[0.98] transition">Sign In to Admin</button>
+                <div class="flex items-center justify-between text-[11px] pt-1">
+                  <button type="button" id="btnFbForgot" class="text-rose-700 font-bold hover:underline">Forgot Password?</button>
+                  <button type="button" id="btnFbResetKey" class="text-slate-500 font-semibold hover:underline">Change API Key</button>
+                </div>
+              </div>
+              <div class="text-center text-[10px] text-slate-400 font-semibold pt-2 border-t border-slate-100">
+                ${APP_VERSION} • Last Updated: ${APP_LAST_UPDATED}
+              </div>
+            </div>
+          `;
+          const emEl = document.getElementById('fbLoginEmail');
+          const pwEl = document.getElementById('fbLoginPass');
+          const errEl = document.getElementById('fbLoginErr');
+          const btnEl = document.getElementById('btnFbLogin');
+          const doLogin = async () => {
+            errEl.classList.add('hidden');
+            const em = (emEl.value || '').trim();
+            const pw = pwEl.value || '';
+            if (!em || !pw) {
+              errEl.textContent = 'ইমেইল ও পাসওয়ার্ড দুটোই দিন।';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            btnEl.disabled = true;
+            btnEl.textContent = 'Signing in...';
+            try {
+              await firebaseEmailSignIn(em, pw);
+              adminUnlocked = true;
+              showToast('Admin Login সফল! 🔓');
+              render();
+            } catch (err) {
+              errEl.textContent = mapFbAuthError(String(err.message || err));
+              errEl.classList.remove('hidden');
+            } finally {
+              btnEl.disabled = false;
+              btnEl.textContent = 'Sign In to Admin';
+            }
+          };
+          btnEl.addEventListener('click', doLogin);
+          pwEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+          document.getElementById('btnFbForgot').addEventListener('click', async () => {
+            const em = (emEl.value || '').trim();
+            if (!em) {
+              errEl.textContent = 'আগে উপরের বক্সে আপনার ইমেইল দিন।';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            try {
+              await firebaseSendPasswordReset(em);
+              showToast('পাসওয়ার্ড রিসেট লিংক ইমেইলে পাঠানো হয়েছে! 📧');
+            } catch (err) {
+              errEl.textContent = mapFbAuthError(String(err.message || err));
+              errEl.classList.remove('hidden');
+            }
+          });
+          document.getElementById('btnFbResetKey').addEventListener('click', () => {
+            const cur = getFirebaseApiKey();
+            const next = prompt('Firebase Web API Key দিন (লগইন বন্ধ করতে খালি রেখে OK করুন):', cur);
+            if (next !== null) {
+              setFirebaseApiKey(next);
+              if (!next.trim()) adminUnlocked = true;
+              render();
+            }
+          });
+          return;
+        }
         if (isPinLocked()) {
           main.innerHTML = `
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-sm mx-auto mt-8 text-center space-y-3">
