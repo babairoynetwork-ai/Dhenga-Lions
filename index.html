@@ -369,7 +369,7 @@
       <span>Designed by <span class="text-amber-300 font-extrabold">Babai Roy</span></span>
     </a>
     <div id="dlVersionBadge" class="mt-2 text-[10.5px] font-bold text-slate-500 tracking-wide">
-      DHENGA LIONS Cricket Cup • <span class="text-slate-700 font-black">V 2.2</span> • Last Updated: 02 Jan 2027
+      DHENGA LIONS Cricket Cup • <span class="text-slate-700 font-black">V 2.3</span> • Last Updated: 02 Jan 2027
     </div>
   </footer>
 
@@ -387,6 +387,10 @@
       <button type="button" data-tab="table" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"></path><path d="M3 9h18"></path><path d="M3 15h18"></path><path d="M9 3v18"></path></svg>
         <span>Stats</span>
+      </button>
+      <button type="button" data-tab="players" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>Players</span>
       </button>
       <button type="button" data-tab="teams" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -409,7 +413,7 @@
 
       const STORAGE_KEY = 'cricket_cup_8over_5teams_v1';
       const DEFAULT_FIREBASE_URL = 'https://dhenga-lions-cricket-default-rtdb.asia-southeast1.firebasedatabase.app';
-      const APP_VERSION = 'V 2.2';
+      const APP_VERSION = 'V 2.3';
       const APP_LAST_UPDATED = '02 Jan 2027';
       // Optional: paste your Firebase Web API Key here once (or enter it in Settings -> Admin Login Setup)
       const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDmCvtMw7_Rs5X-RMTqQTTq4nlDbo3Toxo';
@@ -4158,10 +4162,10 @@
         applyActiveTheme(getMatchById(state.activeMatchId));
         const navGrid = document.getElementById('bottomNavGrid');
         if (navGrid) {
-          navGrid.classList.toggle('grid-cols-3', IS_VIEW_ONLY);
-          navGrid.classList.toggle('grid-cols-4', !IS_VIEW_ONLY);
+          navGrid.classList.remove('grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-5');
+          navGrid.classList.add(IS_VIEW_ONLY ? 'grid-cols-4' : 'grid-cols-5');
         }
-        if (IS_VIEW_ONLY && !['scorer', 'fixtures', 'table'].includes(state.activeTab)) {
+        if (IS_VIEW_ONLY && !['scorer', 'fixtures', 'table', 'players'].includes(state.activeTab)) {
           state.activeTab = (state.activeMatchId && getMatchById(state.activeMatchId)?.innings?.length) ? 'scorer' : 'table';
         }
         const swBtn = document.getElementById('btnTournamentSwitch');
@@ -4302,6 +4306,7 @@
         if (state.activeTab === 'fixtures') main.innerHTML = renderFixturesTab();
         else if (state.activeTab === 'scorer') main.innerHTML = renderScorerTab();
         else if (state.activeTab === 'table') main.innerHTML = renderTableTab();
+        else if (state.activeTab === 'players') main.innerHTML = renderPlayersTab();
         else if (state.activeTab === 'teams') main.innerHTML = renderTeamsTab();
 
         bindTabEvents();
@@ -5744,6 +5749,9 @@
           }
         }
 
+        if (state.activeTab === 'players') {
+          bindPlayersTabEvents();
+        }
         if (state.activeTab === 'teams') {
           const mtMatch = document.getElementById('manualTossMatch');
           const upcoming = getAllMatchesIncludingFinal().filter(m => m.status === 'upcoming');
@@ -6972,6 +6980,526 @@
       // Header Tournament Switch button
       const _swHeaderBtn = document.getElementById('btnTournamentSwitch');
       if (_swHeaderBtn) _swHeaderBtn.addEventListener('click', openTournamentSwitcherModal);
+
+
+      // ================================================================
+      // V 2.3 PLAYERS REGISTRY, SMART STYLES, PRIVACY SEARCH & HISTORY
+      // ================================================================
+      let plView = 'list'; // 'list' | 'profile' | 'add'
+      let plSelectedPhone = '';
+      let plSelectedName = '';
+      let plPeriod = 'allTime'; // 'allTime' | 'year' | 'month' | 'tournament'
+      let plTournFilter = '';
+      let plSearch = '';
+
+      function ensurePlayersRegistry() {
+        if (!Array.isArray(state.playersRegistry)) state.playersRegistry = [];
+        return state.playersRegistry;
+      }
+      function normalizePhone(raw) {
+        return String(raw || '').replace(/\D/g, '').slice(0, 10);
+      }
+      function formatPhoneForDisplay(p) {
+        const c = normalizePhone(p);
+        if (c.length !== 10) return '';
+        if (IS_VIEW_ONLY) return c.slice(0, 3) + '•• ••' + c.slice(7);
+        return c.slice(0, 5) + ' ' + c.slice(5);
+      }
+      function formatStyleSummary(batStyle, bowlStyle) {
+        const b = batStyle || 'Right-Hand Bat';
+        const bw = bowlStyle || "Doesn't Bowl";
+        return bw === "Doesn't Bowl" ? b : `${b} • ${bw}`;
+      }
+      function findRegistryByPhone(phone) {
+        const clean = normalizePhone(phone);
+        if (!clean) return null;
+        return ensurePlayersRegistry().find(r => normalizePhone(r.phone) === clean) || null;
+      }
+      function findRegistryByName(name) {
+        const nm = String(name || '').trim().toLowerCase();
+        if (!nm) return null;
+        return ensurePlayersRegistry().find(r => (r.name || '').trim().toLowerCase() === nm) || null;
+      }
+      function getAllPlayerDirectory() {
+        const map = new Map();
+        ensurePlayersRegistry().forEach(r => {
+          const phone = normalizePhone(r.phone);
+          const key = phone || ('name:' + (r.name || '').trim().toLowerCase());
+          map.set(key, {
+            key,
+            phone,
+            name: (r.name || '').trim(),
+            role: r.role || 'All-Rounder',
+            batStyle: r.batStyle || 'Right-Hand Bat',
+            bowlStyle: r.bowlStyle || (r.role === 'Batsman' || r.role === 'Wicket-Keeper' ? "Doesn't Bowl" : 'Right-Arm Medium'),
+            teamId: r.defaultTeamId || ''
+          });
+        });
+        (state.teams || []).forEach(t => {
+          (t.players || []).forEach(pName => {
+            const cleanName = String(pName || '').trim();
+            if (!cleanName) return;
+            const regHit = findRegistryByName(cleanName);
+            if (regHit) {
+              const k = normalizePhone(regHit.phone);
+              if (map.has(k) && !map.get(k).teamId) map.get(k).teamId = t.id;
+              return;
+            }
+            const k = 'name:' + cleanName.toLowerCase();
+            if (!map.has(k)) {
+              map.set(k, {
+                key: k,
+                phone: '',
+                name: cleanName,
+                role: 'Player',
+                batStyle: 'Right-Hand Bat',
+                bowlStyle: "Doesn't Bowl",
+                teamId: t.id
+              });
+            }
+          });
+        });
+        return Array.from(map.values()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      }
+      function getAllMatchesAcrossHistory() {
+        const out = [];
+        const curTourn = state.title || 'DHENGA LIONS Cricket Cup';
+        getAllMatchesIncludingFinal().forEach(m => {
+          if (m && !m.isTest) {
+            out.push({ match: m, tournament: m.tournamentName || curTourn, dateMs: m.completedAt || m.startedAt || m._ts || Date.now() });
+          }
+        });
+        if (Array.isArray(state.archivedTournaments)) {
+          state.archivedTournaments.forEach(at => {
+            const tName = at.title || 'Tournament';
+            const list = (at.matches || []).slice();
+            if (at.finalMatch) list.push(at.finalMatch);
+            list.forEach(m => {
+              if (m && !m.isTest) {
+                out.push({ match: m, tournament: tName, dateMs: m.completedAt || m.startedAt || at.archivedAt || Date.now() });
+              }
+            });
+          });
+        }
+        return out;
+      }
+      function computePlayerCareerStats(playerName, period, tournFilter) {
+        const targetName = String(playerName || '').trim().toLowerCase();
+        const now = new Date();
+        const curY = now.getFullYear();
+        const curM = now.getMonth();
+        const all = getAllMatchesAcrossHistory();
+        let matches = 0, runs = 0, balls = 0, f4 = 0, f6 = 0, hs = -1, hsNotOut = false;
+        let outs = 0, wkts = 0, bowlBalls = 0, bowlRuns = 0, bestW = -1, bestR = 9999;
+        let mvp = 0, motm = 0;
+        const tournMap = {};
+
+        all.forEach(({ match: m, tournament, dateMs }) => {
+          if (!m.innings || !m.innings.length) return;
+          const d = new Date(dateMs);
+          if (period === 'year' && d.getFullYear() !== curY) return;
+          if (period === 'month' && (d.getFullYear() !== curY || d.getMonth() !== curM)) return;
+          if (period === 'tournament' && tournFilter && tournament !== tournFilter) return;
+
+          let playedThis = false, mRuns = 0, mWkts = 0, mBalls = 0;
+          m.innings.forEach(inn => {
+            if (inn.battingStats) {
+              Object.entries(inn.battingStats).forEach(([bn, st]) => {
+                if (bn.trim().toLowerCase() === targetName && (st.balls > 0 || st.runs > 0 || st.isOut)) {
+                  playedThis = true;
+                  runs += st.runs || 0;
+                  balls += st.balls || 0;
+                  f4 += st.fours || 0;
+                  f6 += st.sixes || 0;
+                  mRuns += st.runs || 0;
+                  mBalls += st.balls || 0;
+                  if (st.isOut) outs++;
+                  if ((st.runs || 0) > hs || ((st.runs || 0) === hs && !st.isOut && !hsNotOut)) {
+                    hs = st.runs || 0;
+                    hsNotOut = !st.isOut;
+                  }
+                }
+              });
+            }
+            if (inn.bowlingStats) {
+              Object.entries(inn.bowlingStats).forEach(([bw, st]) => {
+                if (bw.trim().toLowerCase() === targetName && ((st.legalBalls || 0) > 0 || (st.wickets || 0) > 0)) {
+                  playedThis = true;
+                  wkts += st.wickets || 0;
+                  bowlBalls += st.legalBalls || 0;
+                  bowlRuns += st.runs || 0;
+                  mWkts += st.wickets || 0;
+                  if ((st.wickets || 0) > bestW || ((st.wickets || 0) === bestW && (st.runs || 0) < bestR)) {
+                    bestW = st.wickets || 0;
+                    bestR = st.runs || 0;
+                  }
+                }
+              });
+            }
+          });
+
+          if (playedThis) {
+            matches++;
+            const isMotm = !!(m.motmName && m.motmName.trim().toLowerCase() === targetName);
+            if (isMotm) motm++;
+            const mMvp = mRuns + (mWkts * 20) + (isMotm ? 10 : 0);
+            mvp += mMvp;
+            if (!tournMap[tournament]) tournMap[tournament] = { name: tournament, matches: 0, runs: 0, balls: 0, wkts: 0, mvp: 0, motm: 0 };
+            tournMap[tournament].matches++;
+            tournMap[tournament].runs += mRuns;
+            tournMap[tournament].balls += mBalls;
+            tournMap[tournament].wkts += mWkts;
+            tournMap[tournament].mvp += mMvp;
+            if (isMotm) tournMap[tournament].motm++;
+          }
+        });
+
+        const sr = balls > 0 ? ((runs * 100) / balls).toFixed(1) : '0.0';
+        const avg = outs > 0 ? (runs / outs).toFixed(1) : (runs > 0 ? String(runs) : '0.0');
+        const eco = bowlBalls > 0 ? ((bowlRuns * 6) / bowlBalls).toFixed(2) : '-';
+        const bestStr = bestW >= 0 ? `${bestW}/${bestR}` : '-';
+        const hsStr = hs >= 0 ? `${hs}${hsNotOut ? '*' : ''}` : '-';
+        return { matches, runs, balls, f4, f6, hs: hsStr, avg, sr, wkts, bowlBalls, bowlRuns, eco, best: bestStr, mvp, motm, tournaments: Object.values(tournMap) };
+      }
+
+      function renderPlayersTab() {
+        const dir = getAllPlayerDirectory();
+        const totalMatches = getAllMatchesAcrossHistory().length;
+        const tournSet = new Set(getAllMatchesAcrossHistory().map(x => x.tournament));
+        const subNav = `
+          <div class="grid ${IS_VIEW_ONLY ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5 bg-white p-1 rounded-2xl border border-slate-200 shadow-sm">
+            <button type="button" data-pl-view="list" class="py-2 rounded-xl text-[11px] font-extrabold transition ${plView==='list' ? 'pitch-gradient text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">👥 Players</button>
+            <button type="button" data-pl-view="profile" class="py-2 rounded-xl text-[11px] font-extrabold transition ${plView==='profile' ? 'pitch-gradient text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">📊 History</button>
+            ${!IS_VIEW_ONLY ? `<button type="button" data-pl-view="add" class="py-2 rounded-xl text-[11px] font-extrabold transition ${plView==='add' ? 'pitch-gradient text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">📱 Add / Fetch</button>` : ''}
+          </div>
+        `;
+
+        if (plView === 'profile') {
+          const hit = dir.find(x => (plSelectedPhone && x.phone === plSelectedPhone) || (plSelectedName && x.name === plSelectedName)) || dir[0];
+          if (!hit) return `${subNav}<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200">এখনো কোনো প্লেয়ার অ্যাড করা হয়নি।</div>`;
+          plSelectedPhone = hit.phone;
+          plSelectedName = hit.name;
+          const team = hit.teamId ? getTeam(hit.teamId) : null;
+          const allStats = computePlayerCareerStats(hit.name, 'allTime', '');
+          const st = computePlayerCareerStats(hit.name, plPeriod, plTournFilter);
+          const tournOptions = allStats.tournaments.map(t => `<option value="${escapeHtml(t.name)}" ${plTournFilter===t.name?'selected':''}>${escapeHtml(t.name)}</option>`).join('');
+          const initials = (hit.name || 'P').split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+          const phDisplay = formatPhoneForDisplay(hit.phone);
+          return `
+            ${subNav}
+            <div class="pitch-gradient rounded-2xl p-4 text-white score-card-glow">
+              <div class="flex items-center justify-between mb-2">
+                <button type="button" id="btnPlBackList" class="text-[10.5px] font-bold bg-white/15 px-2.5 py-1 rounded-full hover:bg-white/25">&larr; সব প্লেয়ার</button>
+                <span class="text-[10px] font-black bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full">${phDisplay ? (IS_VIEW_ONLY ? '🔒 ' : '📱 ') + phDisplay : 'No Mobile'}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl text-white font-black text-base flex items-center justify-center border-2 border-white/40 shadow" style="background:${team ? team.color : '#be123c'}">${escapeHtml(initials)}</div>
+                <div class="min-w-0">
+                  <h2 class="text-base font-black leading-tight truncate">${escapeHtml(hit.name)}</h2>
+                  <div class="text-[11px] dl-theme-sub font-semibold">${escapeHtml(hit.role)}${team ? ' • ' + escapeHtml(team.name) : ''}</div>
+                  <div class="text-[10px] text-white/90 font-semibold mt-0.5">${escapeHtml(formatStyleSummary(hit.batStyle, hit.bowlStyle))}</div>
+                  <div class="text-[10px] text-amber-200 font-bold mt-0.5">🏅 ${allStats.motm}x MOTM • ${allStats.tournaments.length} Tournament(s)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${[['allTime','All-Time'],['year','এই বছর'],['month','এই মাস'],['tournament','টুর্নামেন্ট ওয়াইজ']].map(([k, lbl]) => `
+                <button type="button" data-pl-period="${k}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition ${plPeriod===k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${lbl}</button>
+              `).join('')}
+            </div>
+
+            ${plPeriod === 'tournament' && allStats.tournaments.length ? `
+              <select id="plTournSel" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800">
+                <option value="">সব টুর্নামেন্ট</option>
+                ${tournOptions}
+              </select>
+            ` : ''}
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
+              <h3 class="text-xs font-black text-slate-900 mb-2">📈 পারফরম্যান্স পরিসংখ্যান</h3>
+              <div class="grid grid-cols-4 gap-2 text-center tabular-nums">
+                <div class="bg-slate-50 rounded-xl p-2"><div class="text-sm font-black text-slate-900">${st.matches}</div><div class="text-[9px] font-bold text-slate-500">Matches</div></div>
+                <div class="bg-rose-50 rounded-xl p-2"><div class="text-sm font-black text-rose-800">${st.runs}</div><div class="text-[9px] font-bold text-rose-600">Runs</div></div>
+                <div class="bg-amber-50 rounded-xl p-2"><div class="text-sm font-black text-amber-700">${st.sr}</div><div class="text-[9px] font-bold text-amber-600">SR</div></div>
+                <div class="bg-violet-50 rounded-xl p-2"><div class="text-sm font-black text-violet-800">${st.wkts}</div><div class="text-[9px] font-bold text-violet-600">Wickets</div></div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 mt-2 text-center tabular-nums text-[11px]">
+                <div class="border border-slate-100 rounded-lg py-1.5"><span class="text-slate-400 text-[9px] block font-bold">HS</span><b>${st.hs}</b></div>
+                <div class="border border-slate-100 rounded-lg py-1.5"><span class="text-slate-400 text-[9px] block font-bold">4s / 6s</span><b>${st.f4} / ${st.f6}</b></div>
+                <div class="border border-slate-100 rounded-lg py-1.5"><span class="text-slate-400 text-[9px] block font-bold">ECO</span><b>${st.eco}</b></div>
+                <div class="border border-slate-100 rounded-lg py-1.5"><span class="text-slate-400 text-[9px] block font-bold">BEST</span><b>${st.best}</b></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
+              <h3 class="text-xs font-black text-slate-900 mb-2">🏆 টুর্নামেন্ট অনুযায়ী হিস্ট্রি</h3>
+              ${allStats.tournaments.length ? `<div class="space-y-2">
+                ${allStats.tournaments.map(t => `
+                  <div class="border border-slate-100 rounded-xl p-2.5 bg-slate-50/70">
+                    <div class="text-[11.5px] font-black text-slate-900 truncate">${escapeHtml(t.name)}</div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 font-semibold mt-1 tabular-nums">
+                      <span>${t.matches} Match${t.matches===1?'':'es'}${t.motm ? ' • 🏅 '+t.motm+'x MOTM' : ''}</span>
+                      <span class="text-slate-800 font-extrabold">${t.runs}R • ${t.wkts}W • MVP ${t.mvp}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>` : `<div class="text-xs text-slate-400 py-3 text-center">এই প্লেয়ার এখনো কোনো ম্যাচে খেলেনি।</div>`}
+            </div>
+          `;
+        }
+
+        if (plView === 'add' && !IS_VIEW_ONLY) {
+          const teamOpts = (state.teams || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)} (${escapeHtml(t.short)})</option>`).join('');
+          return `
+            ${subNav}
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+              <div>
+                <h2 class="text-sm font-black text-slate-900">📱 প্লেয়ার অ্যাড / মোবাইল দিয়ে অটো-ফেচ</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">আগে সেভ করা ১০ সংখ্যার মোবাইল নাম্বার দিলেই নাম, রোল ও স্টাইল অটোমেটিক চলে আসবে!</p>
+              </div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">1. Mobile Number (10 Digit)</label>
+                  <input id="plInpPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="e.g. 9876543210" class="w-full border-2 border-slate-300 focus:border-emerald-600 rounded-xl px-3 py-2 text-sm font-black tracking-wide outline-none tabular-nums" />
+                </div>
+                <div id="plFetchStatus" class="hidden rounded-xl p-2 text-[11px] font-bold"></div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">2. Player Name</label>
+                  <input id="plInpName" type="text" placeholder="নতুন প্লেয়ার হলে নাম লিখুন" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">3. Role</label>
+                    <select id="plInpRole" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                      <option value="All-Rounder">All-Rounder</option>
+                      <option value="Batsman">Batsman</option>
+                      <option value="Bowler">Bowler</option>
+                      <option value="Wicket-Keeper">Wicket-Keeper</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">4. Assign Team</label>
+                    <select id="plInpTeam" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                      <option value="">Registry Only</option>
+                      ${teamOpts}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">5. Batting Style</label>
+                    <select id="plInpBatStyle" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                      <option value="Right-Hand Bat">Right-Hand Bat</option>
+                      <option value="Left-Hand Bat">Left-Hand Bat</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">6. Bowling Style</label>
+                    <select id="plInpBowlStyle" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-white">
+                      <option value="Doesn't Bowl">Doesn't Bowl</option>
+                      <option value="Right-Arm Fast">Right-Arm Fast</option>
+                      <option value="Right-Arm Medium" selected>Right-Arm Medium</option>
+                      <option value="Right-Arm Spin">Right-Arm Spin</option>
+                      <option value="Left-Arm Fast">Left-Arm Fast</option>
+                      <option value="Left-Arm Medium">Left-Arm Medium</option>
+                      <option value="Left-Arm Spin">Left-Arm Spin</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="button" id="btnPlSave" class="w-full py-2.5 rounded-xl pitch-gradient text-white text-xs font-black shadow-md active:scale-[0.98] transition">✅ Save to Registry &amp; Team</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Default: Players Directory List (Search by Name OR Exact 10-digit Mobile in View-Only!)
+        const rawQ = plSearch.trim();
+        const qLower = rawQ.toLowerCase();
+        const qDigits = rawQ.replace(/\D/g, '');
+        const isExactPhoneQuery = qDigits.length === 10 && rawQ.replace(/[\s-]/g, '') === qDigits;
+
+        const filtered = dir.filter(p => {
+          if (!rawQ) return true;
+          if (isExactPhoneQuery) return normalizePhone(p.phone) === qDigits;
+          const teamName = p.teamId ? (getTeam(p.teamId)?.name || '').toLowerCase() : '';
+          if (p.name.toLowerCase().includes(qLower) || teamName.includes(qLower)) return true;
+          // In Admin mode allow partial mobile search; in View-Only require exact 10-digit match for privacy
+          if (!IS_VIEW_ONLY && qDigits && (p.phone || '').includes(qDigits)) return true;
+          return false;
+        });
+
+        return `
+          ${subNav}
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 text-center shadow-sm">
+              <div class="text-lg font-black text-slate-900 tabular-nums">${dir.length}</div>
+              <div class="text-[10px] font-bold text-slate-500">Total Players</div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 text-center shadow-sm">
+              <div class="text-lg font-black text-emerald-700 tabular-nums">${tournSet.size || 1}</div>
+              <div class="text-[10px] font-bold text-slate-500">Tournaments</div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 text-center shadow-sm">
+              <div class="text-lg font-black text-amber-600 tabular-nums">${totalMatches}</div>
+              <div class="text-[10px] font-bold text-slate-500">Matches</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-2 flex items-center gap-2 shadow-sm">
+            <span class="text-slate-400 text-sm pl-1">🔍</span>
+            <input id="plSearchInp" type="text" value="${escapeHtml(plSearch)}" placeholder="${IS_VIEW_ONLY ? 'নাম অথবা পুরো ১০ সংখ্যার মোবাইল নাম্বার...' : 'নাম, মোবাইল নাম্বার বা টিম...'}" class="w-full text-xs font-semibold text-slate-800 outline-none bg-transparent" />
+            ${!IS_VIEW_ONLY ? `<button type="button" id="btnPlQuickAdd" class="shrink-0 px-2.5 py-1.5 rounded-lg pitch-gradient text-white text-[10.5px] font-extrabold">+ Add</button>` : ''}
+          </div>
+          ${IS_VIEW_ONLY ? `<div class="text-[10px] text-slate-500 font-semibold px-1">🔒 প্রাইভেসি সুরক্ষার জন্য ভিউয়ারে ফোন নাম্বার মাস্কড থাকে। নিজের পুরো ১০ সংখ্যার নাম্বার লিখে সার্চ করলে প্রোফাইল খুলে যাবে।</div>` : ''}
+
+          <div class="space-y-2">
+            ${filtered.map(p => {
+              const st = computePlayerCareerStats(p.name, 'allTime', '');
+              const t = p.teamId ? getTeam(p.teamId) : null;
+              const ini = (p.name || 'P').split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+              const ph = formatPhoneForDisplay(p.phone);
+              return `
+                <button type="button" data-pl-open-phone="${escapeHtml(p.phone)}" data-pl-open-name="${escapeHtml(p.name)}" class="w-full text-left bg-white rounded-2xl p-3 border border-slate-200 shadow-sm hover:border-slate-400 active:scale-[0.99] transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-full text-white font-black text-sm flex items-center justify-center shrink-0" style="background:${t ? t.color : '#be123c'}">${escapeHtml(ini)}</div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-[10.5px] text-slate-500 font-semibold truncate">${ph ? (IS_VIEW_ONLY ? '🔒 ' : '📱 ') + ph + ' • ' : ''}${escapeHtml(p.role)}${t ? ' • ' + escapeHtml(t.short) : ''}</div>
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-black text-slate-700 bg-slate-100 px-2 py-1 rounded-full shrink-0">হিস্ট্রি &rarr;</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-center tabular-nums">
+                    <div><div class="text-xs font-black text-slate-900">${st.matches}</div><div class="text-[9px] text-slate-400 font-bold">MATCH</div></div>
+                    <div><div class="text-xs font-black text-rose-700">${st.runs}</div><div class="text-[9px] text-slate-400 font-bold">RUNS</div></div>
+                    <div><div class="text-xs font-black text-violet-700">${st.wkts}</div><div class="text-[9px] text-slate-400 font-bold">WKTS</div></div>
+                    <div><div class="text-xs font-black text-amber-600">${st.mvp}</div><div class="text-[9px] text-slate-400 font-bold">MVP</div></div>
+                  </div>
+                </button>
+              `;
+            }).join('') || `<div class="text-center text-xs text-slate-400 py-8">কোনো প্লেয়ার পাওয়া যায়নি</div>`}
+          </div>
+        `;
+      }
+
+      function bindPlayersTabEvents() {
+        document.querySelectorAll('[data-pl-view]').forEach(btn => {
+          btn.addEventListener('click', () => { plView = btn.getAttribute('data-pl-view'); render(); });
+        });
+        const sInp = document.getElementById('plSearchInp');
+        if (sInp) {
+          sInp.addEventListener('input', (e) => {
+            plSearch = e.target.value;
+            render();
+            const el = document.getElementById('plSearchInp');
+            if (el) { el.focus(); el.setSelectionRange(plSearch.length, plSearch.length); }
+          });
+        }
+        const qAdd = document.getElementById('btnPlQuickAdd');
+        if (qAdd) qAdd.addEventListener('click', () => { plView = 'add'; render(); });
+
+        document.querySelectorAll('[data-pl-open-name]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            plSelectedPhone = btn.getAttribute('data-pl-open-phone') || '';
+            plSelectedName = btn.getAttribute('data-pl-open-name') || '';
+            plPeriod = 'allTime';
+            plTournFilter = '';
+            plView = 'profile';
+            render();
+          });
+        });
+
+        const backBtn = document.getElementById('btnPlBackList');
+        if (backBtn) backBtn.addEventListener('click', () => { plView = 'list'; render(); });
+        document.querySelectorAll('[data-pl-period]').forEach(btn => {
+          btn.addEventListener('click', () => { plPeriod = btn.getAttribute('data-pl-period'); render(); });
+        });
+        const tSel = document.getElementById('plTournSel');
+        if (tSel) tSel.addEventListener('change', (e) => { plTournFilter = e.target.value; render(); });
+
+        // Add / Mobile Auto-Fetch + Smart Batting/Bowling Style defaults
+        const inpPhone = document.getElementById('plInpPhone');
+        const inpName = document.getElementById('plInpName');
+        const inpRole = document.getElementById('plInpRole');
+        const inpTeam = document.getElementById('plInpTeam');
+        const inpBat = document.getElementById('plInpBatStyle');
+        const inpBowl = document.getElementById('plInpBowlStyle');
+        const fetchBox = document.getElementById('plFetchStatus');
+        const btnSave = document.getElementById('btnPlSave');
+
+        if (inpRole && inpBowl) {
+          inpRole.addEventListener('change', () => {
+            const rv = inpRole.value;
+            if (rv === 'Batsman' || rv === 'Wicket-Keeper') {
+              inpBowl.value = "Doesn't Bowl";
+            } else if (inpBowl.value === "Doesn't Bowl") {
+              inpBowl.value = 'Right-Arm Medium';
+            }
+          });
+        }
+        if (inpPhone && fetchBox && inpName && inpRole) {
+          inpPhone.addEventListener('input', (e) => {
+            const clean = normalizePhone(e.target.value);
+            if (inpPhone.value !== clean) inpPhone.value = clean;
+            const found = findRegistryByPhone(clean);
+            if (clean.length === 10 && found) {
+              inpName.value = found.name || '';
+              inpRole.value = found.role || 'All-Rounder';
+              if (inpBat) inpBat.value = found.batStyle || 'Right-Hand Bat';
+              if (inpBowl) inpBowl.value = found.bowlStyle || (found.role === 'Batsman' || found.role === 'Wicket-Keeper' ? "Doesn't Bowl" : 'Right-Arm Medium');
+              if (found.defaultTeamId && inpTeam) inpTeam.value = found.defaultTeamId;
+              const st = computePlayerCareerStats(found.name, 'allTime', '');
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+              fetchBox.innerHTML = `✅ পাওয়া গেছে! <b>${escapeHtml(found.name)}</b> • ${st.matches} ম্যাচ, ${st.runs} রান, ${st.wkts} উইকেট (অটো-ফিল হয়েছে)`;
+            } else if (clean.length === 10) {
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300';
+              fetchBox.textContent = '🆕 নতুন প্লেয়ার! নাম, রোল ও স্টাইল দিয়ে সেভ করুন—পরের বার শুধু নাম্বার দিলেই চলে আসবে।';
+            } else {
+              fetchBox.className = 'hidden';
+            }
+          });
+        }
+        if (btnSave && inpPhone && inpName && inpRole) {
+          btnSave.addEventListener('click', () => {
+            const phone = normalizePhone(inpPhone.value);
+            const name = (inpName.value || '').trim();
+            const role = inpRole.value || 'All-Rounder';
+            const batStyle = inpBat ? inpBat.value : 'Right-Hand Bat';
+            const bowlStyle = inpBowl ? inpBowl.value : "Doesn't Bowl";
+            const teamId = inpTeam ? inpTeam.value : '';
+            if (phone.length !== 10) {
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-red-100 text-red-900 border border-red-300';
+              fetchBox.textContent = '⚠️ সঠিক ১০ সংখ্যার মোবাইল নাম্বার দিন।';
+              return;
+            }
+            if (!name) {
+              fetchBox.className = 'rounded-xl p-2 text-[11px] font-bold bg-red-100 text-red-900 border border-red-300';
+              fetchBox.textContent = '⚠️ প্লেয়ারের নাম দিন।';
+              return;
+            }
+            const reg = ensurePlayersRegistry();
+            const existing = reg.find(r => normalizePhone(r.phone) === phone);
+            if (existing) {
+              existing.name = name;
+              existing.role = role;
+              existing.batStyle = batStyle;
+              existing.bowlStyle = bowlStyle;
+              if (teamId) existing.defaultTeamId = teamId;
+            } else {
+              reg.push({ phone, name, role, batStyle, bowlStyle, defaultTeamId: teamId, createdAt: Date.now() });
+            }
+            if (teamId) addPlayerToTeam(teamId, name);
+            saveState();
+            plSelectedPhone = phone;
+            plSelectedName = name;
+            plView = 'list';
+            render();
+            showToast(`✅ ${name} সেভ হয়েছে!`);
+          });
+        }
+      }
 
       ensureV21Settings();
 
