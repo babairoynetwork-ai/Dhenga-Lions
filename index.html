@@ -412,15 +412,11 @@
       const APP_VERSION = 'V 2.2';
       const APP_LAST_UPDATED = '02 Jan 2027';
       // Optional: paste your Firebase Web API Key here once (or enter it in Settings -> Admin Login Setup)
-      const DEFAULT_FIREBASE_API_KEY = '';
+      const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDmCvtMw7_Rs5X-RMTqQTTq4nlDbo3Toxo';
       const FB_API_KEY_STORAGE = 'dl_fb_api_key';
       const FB_AUTH_STORAGE = 'dl_fb_auth_session';
 
       function getFirebaseApiKey() {
-        try {
-          const saved = (localStorage.getItem(FB_API_KEY_STORAGE) || '').trim();
-          if (saved) return saved;
-        } catch (e) {}
         return (DEFAULT_FIREBASE_API_KEY || '').trim();
       }
       function setFirebaseApiKey(key) {
@@ -3268,18 +3264,14 @@
               ${(state.settings.adminPin && state.settings.adminPin.trim()) ? `<button type="button" id="btnLockAdminNow" class="w-full py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold">🔒 Lock Admin Mode (PIN)</button>` : ''}
             </div>
             <div class="border-t border-slate-200 pt-2.5 space-y-2">
-              <div class="text-[11px] font-black text-slate-700 uppercase">🔐 Firebase Admin Login (Email/Password)</div>
+              <div class="text-[11px] font-black text-slate-700 uppercase">🔐 Admin Login Status</div>
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
                 ${loadAuthSession()
                   ? `<div class="flex items-center justify-between gap-2">
                        <span class="text-[11px] font-bold text-emerald-800 truncate">✅ ${escapeHtml(loadAuthSession().email)}</span>
                        <button type="button" id="btnFbLogout" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-[10.5px] font-extrabold">Logout</button>
                      </div>`
-                  : `<p class="text-[10.5px] text-slate-600 leading-snug">আসল সিকিউরিটির জন্য Firebase Console → <b>Authentication → Email/Password</b> অন করে আপনার <b>Web API Key</b> নিচে সেভ করুন।</p>`}
-                <div class="flex gap-1.5">
-                  <input id="setFbApiKey" type="text" placeholder="Firebase Web API Key (AIzaSy...)" value="${escapeHtml(getFirebaseApiKey())}" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[10.5px] font-mono bg-white" />
-                  <button type="button" id="btnSaveFbApiKey" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10.5px] font-bold shrink-0">Save Key</button>
-                </div>
+                  : `<p class="text-[10.5px] text-slate-600">Signed out</p>`}
                 <div class="text-[9.5px] text-slate-500 font-mono bg-white border border-slate-200 rounded-lg p-1.5 select-all">{ "rules": { ".read": true, ".write": "auth != null" } }</div>
               </div>
             </div>
@@ -3300,20 +3292,7 @@
           </div>
         `);
 
-        const btnSaveKey = document.getElementById('btnSaveFbApiKey');
-        if (btnSaveKey) {
-          btnSaveKey.addEventListener('click', () => {
-            const val = (document.getElementById('setFbApiKey').value || '').trim();
-            setFirebaseApiKey(val);
-            closeModal();
-            if (val && !loadAuthSession()) {
-              showToast('API Key সেভ হয়েছে — এখন Email/Password দিয়ে লগইন করুন!');
-            } else {
-              showToast(val ? 'Firebase API Key আপডেট হয়েছে!' : 'API Key সরানো হয়েছে।');
-            }
-            render();
-          });
-        }
+
         const btnLogout = document.getElementById('btnFbLogout');
         if (btnLogout) {
           btnLogout.addEventListener('click', () => {
@@ -4235,9 +4214,8 @@
                 </div>
                 <div id="fbLoginErr" class="hidden rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-[11px] font-bold text-red-700"></div>
                 <button type="button" id="btnFbLogin" class="w-full py-2.5 rounded-xl pitch-gradient text-white text-sm font-black shadow active:scale-[0.98] transition">Sign In to Admin</button>
-                <div class="flex items-center justify-between text-[11px] pt-1">
+                <div class="flex items-center justify-center text-[11px] pt-1">
                   <button type="button" id="btnFbForgot" class="text-rose-700 font-bold hover:underline">Forgot Password?</button>
-                  <button type="button" id="btnFbResetKey" class="text-slate-500 font-semibold hover:underline">Change API Key</button>
                 </div>
               </div>
               <div class="text-center text-[10px] text-slate-400 font-semibold pt-2 border-t border-slate-100">
@@ -4290,15 +4268,7 @@
               errEl.classList.remove('hidden');
             }
           });
-          document.getElementById('btnFbResetKey').addEventListener('click', () => {
-            const cur = getFirebaseApiKey();
-            const next = prompt('Firebase Web API Key দিন (লগইন বন্ধ করতে খালি রেখে OK করুন):', cur);
-            if (next !== null) {
-              setFirebaseApiKey(next);
-              if (!next.trim()) adminUnlocked = true;
-              render();
-            }
-          });
+
           return;
         }
         if (isPinLocked()) {
